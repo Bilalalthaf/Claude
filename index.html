@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bilal Althaf — Resume</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="page">
+
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header-name">
+        <h1>Bilal Althaf</h1>
+        <p class="tagline">Software Engineer</p>
+      </div>
+      <div class="header-contact">
+        <a href="mailto:bilal@example.com">bilal@example.com</a>
+        <span class="sep">·</span>
+        <a href="https://github.com/bilalalthaf" target="_blank">github.com/bilalalthaf</a>
+        <span class="sep">·</span>
+        <span>LinkedIn</span>
+        <span class="sep">·</span>
+        <span>+1 (555) 000-0000</span>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- SUMMARY -->
+      <section class="section">
+        <h2 class="section-title">Summary</h2>
+        <p class="summary-text">
+          Results-driven software engineer with experience building scalable web applications and
+          developer tools. Passionate about clean code, great UX, and shipping products that matter.
+          Comfortable across the full stack — from database design to pixel-perfect interfaces.
+        </p>
+      </section>
+
+      <!-- SKILLS -->
+      <section class="section">
+        <h2 class="section-title">Skills</h2>
+        <div class="skills-grid">
+          <div class="skill-group">
+            <h3 class="skill-category">Languages</h3>
+            <ul class="skill-list">
+              <li>Python</li>
+              <li>TypeScript / JavaScript</li>
+              <li>Go</li>
+              <li>SQL</li>
+            </ul>
+          </div>
+          <div class="skill-group">
+            <h3 class="skill-category">Frameworks &amp; Libraries</h3>
+            <ul class="skill-list">
+              <li>React / Next.js</li>
+              <li>Node.js / Express</li>
+              <li>FastAPI / Django</li>
+              <li>GraphQL</li>
+            </ul>
+          </div>
+          <div class="skill-group">
+            <h3 class="skill-category">Infrastructure</h3>
+            <ul class="skill-list">
+              <li>AWS (EC2, S3, Lambda)</li>
+              <li>Docker / Kubernetes</li>
+              <li>PostgreSQL / Redis</li>
+              <li>CI/CD (GitHub Actions)</li>
+            </ul>
+          </div>
+          <div class="skill-group">
+            <h3 class="skill-category">Practices</h3>
+            <ul class="skill-list">
+              <li>System Design</li>
+              <li>API Design (REST / gRPC)</li>
+              <li>Test-Driven Development</li>
+              <li>Agile / Scrum</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- EXPERIENCE -->
+      <section class="section">
+        <h2 class="section-title">Experience</h2>
+
+        <div class="job">
+          <div class="job-header">
+            <div>
+              <h3 class="job-title">Senior Software Engineer</h3>
+              <span class="job-company">Acme Corp</span>
+            </div>
+            <div class="job-meta">
+              <span class="job-location">Remote</span>
+              <span class="job-dates">Jan 2023 – Present</span>
+            </div>
+          </div>
+          <ul class="job-bullets">
+            <li>Led design and implementation of a real-time data pipeline processing 50 M+ events/day using Kafka and Go, reducing end-to-end latency by 40 %.</li>
+            <li>Architected a micro-frontend platform adopted across 8 product teams, cutting build times by 60 % through module federation.</li>
+            <li>Mentored 4 junior engineers; introduced structured code-review and pairing practices that improved PR merge time by 30 %.</li>
+          </ul>
+        </div>
+
+        <div class="job">
+          <div class="job-header">
+            <div>
+              <h3 class="job-title">Software Engineer</h3>
+              <span class="job-company">Startup XYZ</span>
+            </div>
+            <div class="job-meta">
+              <span class="job-location">San Francisco, CA</span>
+              <span class="job-dates">Jun 2020 – Dec 2022</span>
+            </div>
+          </div>
+          <ul class="job-bullets">
+            <li>Built and maintained a multi-tenant SaaS platform (React + Node.js + PostgreSQL) serving 10 k+ active users.</li>
+            <li>Implemented OAuth 2.0 / OIDC authentication flow, replacing legacy session-cookie auth and eliminating a class of CSRF vulnerabilities.</li>
+            <li>Reduced database query time by 70 % through index optimisation and query refactoring on critical reporting endpoints.</li>
+          </ul>
+        </div>
+
+        <div class="job">
+          <div class="job-header">
+            <div>
+              <h3 class="job-title">Software Engineering Intern</h3>
+              <span class="job-company">Big Tech Inc.</span>
+            </div>
+            <div class="job-meta">
+              <span class="job-location">Seattle, WA</span>
+              <span class="job-dates">May 2019 – Aug 2019</span>
+            </div>
+          </div>
+          <ul class="job-bullets">
+            <li>Shipped a developer-facing internal tool (Python + React) that automated deployment validation and saved ~2 h/week per engineer on the team.</li>
+            <li>Wrote comprehensive unit and integration tests, raising coverage from 52 % to 88 % on the assigned service.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- PROJECTS -->
+      <section class="section">
+        <h2 class="section-title">Projects</h2>
+
+        <div class="project">
+          <div class="project-header">
+            <h3 class="project-name">OpenSearch CLI</h3>
+            <div class="project-links">
+              <a href="https://github.com/bilalalthaf/opensearch-cli" target="_blank">GitHub</a>
+            </div>
+          </div>
+          <p class="project-desc">
+            A terminal interface for Elasticsearch / OpenSearch clusters. Written in Go; supports
+            full-text search, index management, and document browsing. 500 + GitHub stars.
+          </p>
+          <div class="project-tags">
+            <span>Go</span><span>Elasticsearch</span><span>CLI</span>
+          </div>
+        </div>
+
+        <div class="project">
+          <div class="project-header">
+            <h3 class="project-name">Promptly</h3>
+            <div class="project-links">
+              <a href="https://github.com/bilalalthaf/promptly" target="_blank">GitHub</a>
+            </div>
+          </div>
+          <p class="project-desc">
+            A lightweight prompt-management library for LLM applications. Provides versioning,
+            A/B testing hooks, and a playground UI. Used by 200 + developers.
+          </p>
+          <div class="project-tags">
+            <span>Python</span><span>FastAPI</span><span>React</span><span>LLMs</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- EDUCATION -->
+      <section class="section">
+        <h2 class="section-title">Education</h2>
+        <div class="edu-item">
+          <div class="edu-header">
+            <div>
+              <h3 class="edu-degree">B.S. Computer Science</h3>
+              <span class="edu-school">University of Technology</span>
+            </div>
+            <div class="edu-meta">
+              <span class="edu-location">City, ST</span>
+              <span class="edu-dates">2016 – 2020</span>
+            </div>
+          </div>
+          <p class="edu-detail">GPA 3.8 / 4.0 · Dean's List · ACM Chapter President</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
