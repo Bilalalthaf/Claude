@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}{{ schema }}.{{ table }}{% endblock %}
+
+{% block sidebar %}
+<a href="/" class="nav-link py-1 px-2 mb-2"><i class="bi bi-arrow-left me-1"></i>All Tables</a>
+<div class="border-top my-2"></div>
+<div class="px-2">
+  <div class="small text-muted">Schema</div>
+  <div class="fw-semibold mb-2">{{ schema }}</div>
+  <div class="small text-muted">Table</div>
+  <div class="fw-semibold mb-2">{{ table }}</div>
+  <div class="small text-muted">Total Rows</div>
+  <div class="fw-semibold">{{ "{:,}".format(total) }}</div>
+</div>
+{% endblock %}
+
+{% block content %}
+
+<div class="d-flex align-items-center mb-3 gap-2 flex-wrap">
+  <h5 class="mb-0"><span class="badge badge-schema">{{ schema }}</span> {{ table }}</h5>
+  <span class="text-muted small ms-auto">{{ "{:,}".format(total) }} rows &nbsp;·&nbsp; page {{ page }} / {{ total_pages }}</span>
+</div>
+
+{% if error %}
+<div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}</div>
+{% endif %}
+
+<!-- Charts -->
+<div id="charts-row" class="row g-3 mb-4"></div>
+
+<!-- Column info -->
+<div class="card mb-3">
+  <div class="card-header fw-semibold collapsed" data-bs-toggle="collapse" data-bs-target="#colInfo"
+       style="cursor:pointer"><i class="bi bi-list-columns me-2"></i>Columns ({{ col_info|length }})</div>
+  <div id="colInfo" class="collapse">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Name</th><th>Type</th><th>Max Length</th><th>Nullable</th></tr></thead>
+        <tbody>
+        {% for c in col_info %}
+        <tr>
+          <td class="fw-semibold small">{{ c.COLUMN_NAME }}</td>
+          <td class="text-muted small">{{ c.DATA_TYPE }}</td>
+          <td class="text-muted small">{{ c.CHARACTER_MAXIMUM_LENGTH or '—' }}</td>
+          <td class="small">{{ c.IS_NULLABLE }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Data table -->
+<div class="card mb-3">
+  <div class="card-header fw-semibold"><i class="bi bi-table me-2"></i>Data</div>
+  <div class="table-responsive">
+    <table class="table table-hover table-sm mb-0">
+      <thead>
+        <tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>{% for cell in row %}<td class="small text-nowrap">{{ cell }}</td>{% endfor %}</tr>
+        {% else %}
+        <tr><td colspan="{{ columns|length }}" class="text-center text-muted py-4">No data.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Pagination -->
+<nav>
+  <ul class="pagination pagination-sm">
+    <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+      <a class="page-link" href="?page={{ page-1 }}&per_page={{ per_page }}">Previous</a>
+    </li>
+    {% for p in range([1, page-2]|max, [total_pages+1, page+3]|min) %}
+    <li class="page-item {% if p == page %}active{% endif %}">
+      <a class="page-link" href="?page={{ p }}&per_page={{ per_page }}">{{ p }}</a>
+    </li>
+    {% endfor %}
+    <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+      <a class="page-link" href="?page={{ page+1 }}&per_page={{ per_page }}">Next</a>
+    </li>
+    <li class="page-item ms-2">
+      <select class="form-select form-select-sm" onchange="location.href='?page=1&per_page='+this.value">
+        {% for n in [25, 50, 100, 200] %}
+        <option value="{{ n }}" {% if per_page==n %}selected{% endif %}>{{ n }} / page</option>
+        {% endfor %}
+      </select>
+    </li>
+  </ul>
+</nav>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(async () => {
+  const resp = await fetch("/api/chart/{{ schema }}/{{ table }}");
+  const data = await resp.json();
+  if (!data.charts.length) return;
+
+  const row = document.getElementById("charts-row");
+  data.charts.forEach(c => {
+    const col = document.createElement("div");
+    col.className = "col-md-6";
+    const card = document.createElement("div");
+    card.className = "card";
+    const body = document.createElement("div");
+    body.className = "card-body p-2";
+    const div = document.createElement("div");
+    body.appendChild(div);
+    card.appendChild(body);
+    col.appendChild(card);
+    row.appendChild(col);
+
+    let trace = {};
+    if (c.type === "bar")       trace = { type: "bar", x: c.x, y: c.y };
+    else if (c.type === "line") trace = { type: "scatter", mode: "lines+markers", x: c.x, y: c.y };
+    else if (c.type === "histogram") trace = { type: "histogram", x: c.x };
+
+    Plotly.newPlot(div, [trace], {
+      title: { text: c.title, font: { size: 13 } },
+      margin: { t: 40, b: 40, l: 50, r: 20 },
+      height: 260,
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor:  "rgba(0,0,0,0)",
+    }, { responsive: true, displayModeBar: false });
+  });
+})();
+</script>
+{% endblock %}
