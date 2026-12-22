@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="live">
+<head>
+<meta charset="utf-8">
+<title>Koheda price finder</title>
+<meta name="claude:search" content="Koheda is a shopping search website for Sri Lanka. A person uploads a photo or types a product or service, picks a district, and sees a price range in rupees, sellers and their locations with map links. Bright yellow and maroon market street illustration. Also: visual search, price comparison, shop finder.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Stick+No+Bills:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#ffc421,#3d0a1f);--sky2:light-dark(#ffdf7a,#7a1c33);--ink:light-dark(#4a0b20,#ffeccb);--bg:light-dark(#fff,#1f0711);--panel:light-dark(#fff,#2f0d1c);--soft:light-dark(#fff1c9,#411528);--line:light-dark(#4a0b2033,#ffeccb33);--red:#c8202f;--go:light-dark(#00706b,#38c9bd);--goink:light-dark(#fff,#0b2624)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,"Noto Sans Sinhala","Noto Sans Tamil",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.logo,.big{font-family:"Stick No Bills",Figtree,"Noto Sans Sinhala",sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5.4vw,52px)}h2{font-size:clamp(30px,4vw,42px)}h3{font-size:23px}p{margin:0}
+a{color:inherit}button,input,select{font:inherit;color:inherit}button{cursor:pointer}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--go);outline-offset:3px}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.in{max-width:1160px;margin:auto}
+.hero{background:linear-gradient(var(--sky),var(--sky2));position:relative}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px max(5vw,16px)}
+.logo{font-size:32px;text-decoration:none}.logo span{font-size:23px;margin-left:8px;font-weight:600}
+nav{display:flex;gap:20px}nav a{font-weight:600;text-underline-offset:4px;padding:10px 0}
+.top{padding:clamp(12px,3vw,36px) max(5vw,16px) 0;text-align:center}.top>p{margin:10px auto 22px;font-size:17px;max-width:52ch}
+form{max-width:860px;margin:auto;background:var(--panel);border-radius:18px;padding:12px;box-shadow:0 10px 0 #4a0b2030;text-align:left;position:relative;z-index:1}
+form.over{outline:4px dashed var(--red)}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px}
+.row>*{min-height:54px;border-radius:11px}
+#photo-btn,#go{border:0;padding:0 18px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+#photo-btn{background:var(--soft)}#go{background:var(--red);color:#fff}#go:disabled{opacity:.6;cursor:wait}
+#q,#area{border:2px solid var(--line);background:transparent;padding:0 14px;width:100%}#area{width:168px}option{background:var(--panel)}
+#q::placeholder{color:inherit;opacity:.7}
+#shot{display:flex;gap:12px;align-items:center;margin-top:10px;padding:8px;background:var(--soft);border-radius:11px}
+#shot img{width:64px;height:64px;object-fit:cover;border-radius:8px}#shot button{margin-left:auto}
+.txt{background:none;border:0;text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0 10px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:6px 4px 0;font-size:15px}
+.street{display:block;width:100%;height:clamp(210px,29vw,400px);margin-top:14px}
+.head{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,56px);align-items:end}
+.note{background:var(--soft);padding:12px 16px;border-radius:11px;margin-bottom:26px}
+.head p{margin-top:10px;max-width:52ch}.big{font-size:clamp(36px,5vw,54px);font-variant-numeric:tabular-nums}
+.scale{position:relative;height:30px;margin-top:12px}.scale::before{content:"";position:absolute;inset:12px 0;border-radius:6px;background:var(--sky)}
+.scale i{position:absolute;top:4px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--red);border:4px solid var(--bg)}
+.ends{display:flex;justify-content:space-between;font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:32px 0 6px}.tools h3{margin-right:auto}
+.tools select{min-height:44px;border:2px solid var(--line);border-radius:10px;background:transparent;padding:0 10px}
+ul{list-style:none;margin:0;padding:0}
+#list li{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.1fr) auto auto;gap:6px 24px;align-items:center;padding:16px 0;border-top:2px solid var(--line)}
+#list b{display:block;font-size:17px}#list small{font-size:14px;display:block}.p{font:800 27px/1 "Stick No Bills",Figtree,sans-serif;text-align:right}.p small{font:400 14px Figtree,sans-serif}
+.best{display:inline-block;background:var(--go);color:var(--goink);border-radius:6px;padding:1px 8px;font-size:13px;font-weight:700}
+.act{display:flex;gap:8px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--go);font-weight:700;text-decoration:none;color:var(--go)}
+.btn.full{background:var(--go);color:var(--goink)}
+.more{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:28px}.more p{flex-basis:100%;font-weight:600}
+#sugg{width:100%;height:64px;border:0;margin-top:20px;color-scheme:light}
+#wait{display:flex;gap:16px;align-items:center;font-size:19px;font-weight:600}#wait i{width:34px;height:34px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--red);animation:s 1s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+.how{background:#7a1230;color:#fff1d6}.how ol{margin:26px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.how h3{color:#ffc421;margin-bottom:8px}
+footer{background:#4a0b20;color:#fff1d6;font-size:15px}footer p{max-width:75ch}footer p+p{margin-top:10px}
+@media(max-width:760px){.row{grid-template-columns:1fr 1fr}.row #q{grid-column:1/-1;grid-row:1}#area{width:100%}#go{grid-column:1/-1}.head,.how ol{grid-template-columns:minmax(0,1fr)}#list li{grid-template-columns:minmax(0,1fr) auto}#list .w{grid-column:1;grid-row:1}#list li>:nth-child(2){grid-column:1/-1}.p{grid-column:2;grid-row:1}.act{grid-column:1/-1}.act a{flex:1}}
+@media(prefers-reduced-motion:reduce){#wait i{animation:none}}
+</style>
+</head>
+<body>
+<div class="hero">
+<header><a class="logo" href="#top" id="top">Koheda<span lang="si">කොහෙද?</span></a><nav><a href="#how">How it works</a></nav></header>
+<div class="top">
+<h1>Find it in Sri Lanka, with the price and the place</h1>
+<p>Add a photo or type a name. Search in English, Sinhala or Tamil.</p>
+<form id="f">
+<div class="row">
+<button type="button" id="photo-btn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Add photo</button>
+<input id="q" maxlength="200" autocomplete="off" aria-label="Product or service name" placeholder="Rice cooker, AC repair…">
+<select id="area" aria-label="District"></select>
+<button id="go">Find it</button>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+<div id="shot" hidden><img alt="Your photo"><span>Photo ready. Add a note above if you want to be specific.</span><button type="button" class="txt" id="drop">Remove</button></div>
+<div class="chips" id="chips"></div>
+</form>
+</div>
+<svg class="street" viewBox="0 0 1440 400" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A Pettah market street with a red and white striped mosque, shops and a three-wheeler">
+<defs><pattern id="st" width="40" height="28" patternUnits="userSpaceOnUse"><path fill="#fff3df" d="M0 0h40v28H0z"/><path fill="#c8202f" d="M0 0h40v14H0z"/></pattern><pattern id="aw" width="36" height="40" patternUnits="userSpaceOnUse"><path fill="#fff3df" d="M0 0h36v40H0z"/><path fill="#00857e" d="M0 0h18v40H0z"/></pattern><pattern id="aw2" width="36" height="40" patternUnits="userSpaceOnUse"><path fill="#fff3df" d="M0 0h36v40H0z"/><path fill="#e8662a" d="M0 0h18v40H0z"/></pattern></defs>
+<circle cx="1010" cy="120" r="70" fill="#fff3df" opacity=".75"/>
+<path fill="#e89a1c" opacity=".55" d="M0 230h70v-50h90v30h80v-70h70v60h110v-40h80v70h420v-60h90v30h80v-80h70v70h110v-40h90v60h80v190H0z"/>
+<!-- mosque -->
+<g><path fill="url(#st)" d="M560 150h320v210H560z"/><path fill="#4a0b20" opacity=".16" d="M800 150h80v210h-80z"/>
+<path fill="url(#st)" d="M590 80h44v80h-44zM806 80h44v80h-44zM684 62h72v98h-72z"/>
+<path fill="#c8202f" d="M584 82c0-34 28-32 28-56 0 24 28 22 28 56zM800 82c0-34 28-32 28-56 0 24 28 22 28 56zM672 64c0-44 48-38 48-62 0 24 48 18 48 62z"/><path fill="#8e1426" d="M612 26c0 24 28 22 28 56h-16c0-26-12-34-12-56zM828 26c0 24 28 22 28 56h-16c0-26-12-34-12-56zM720 2c0 24 48 18 48 62h-26c0-30-22-38-22-62z"/>
+<g fill="#4a0b20"><path d="M584 230v-26a18 18 0 0 1 36 0v26zM644 230v-26a18 18 0 0 1 36 0v26zM760 230v-26a18 18 0 0 1 36 0v26zM820 230v-26a18 18 0 0 1 36 0v26zM702 128v-22a18 18 0 0 1 36 0v22zM690 360v-90a30 30 0 0 1 60 0v90z"/></g><path fill="#fff3df" d="M552 146h336v10H552zM552 240h336v8H552z"/></g>
+<!-- shops -->
+<g><path fill="#00857e" d="M330 140h230v220H330z"/><path fill="#00615c" d="M510 140h50v220h-50z"/><path fill="#fff3df" d="M350 158h180v42H350z"/><path fill="#4a0b20" d="M350 250h180v110H350z"/><path fill="#ffc421" opacity=".9" d="M360 262h160v98H360z"/>
+<g fill="#c8202f"><path d="M372 322h40v38h-40z"/><path d="M420 300h34v60h-34z"/></g><path fill="#00857e" d="M462 330h50v30h-50z"/><path fill="url(#aw2)" d="M338 210h216l12 40H326z"/><text x="440" y="189" text-anchor="middle" font-family="Stick No Bills,sans-serif" font-weight="800" font-size="30" fill="#c8202f">Radio &amp; TV</text></g>
+<g><path fill="#e8662a" d="M880 120h240v240H880z"/><path fill="#b9461a" d="M1066 120h54v240h-54z"/><path fill="#fff3df" d="M900 142h194v46H900z"/><path fill="#4a0b20" d="M900 244h194v116H900z"/><path fill="#ffc421" d="M910 256h174v104H910z"/>
+<g fill="#7a1230"><circle cx="940" cy="338" r="22"/><circle cx="985" cy="342" r="18"/></g><path fill="#00857e" d="M1016 290h26v70h-26zM1048 306h26v54h-26z"/><path fill="url(#aw)" d="M888 200h220l12 44H876z"/><text x="997" y="176" text-anchor="middle" font-family="Stick No Bills,sans-serif" font-weight="800" font-size="32" fill="#00615c">Kitchenware</text></g>
+<g><path fill="#c8202f" d="M100 170h230v190H100z"/><path fill="#8e1426" d="M284 170h46v190h-46z"/><path fill="#ffc421" d="M118 186h190v40H118z"/><path fill="#4a0b20" d="M118 276h180v84H118z"/><path fill="#fff3df" d="M130 288h70v72h-70zM210 288h76v72h-76z"/><path fill="url(#aw)" d="M108 236h210l12 40H96z"/><text x="213" y="216" text-anchor="middle" font-family="Stick No Bills,sans-serif" font-weight="800" font-size="28" fill="#4a0b20">Textiles</text><path fill="#7a1230" d="M0 130h100v230H0z"/><path fill="#ffc421" d="M20 160h24v40H20zM58 160h24v40H58zM20 230h24v40H20zM58 230h24v40H58z"/></g>
+<g><path fill="#7a1230" d="M1120 160h190v200h-190z"/><path fill="#4a0b20" d="M1270 160h40v200h-40z"/><path fill="#ffc421" d="M1138 180h152v40h-152z"/><path fill="#fff3df" d="M1138 280h152v80h-152z"/><path fill="#00857e" d="M1150 296h52v64h-52zM1212 296h66v64h-66z"/><path fill="url(#aw2)" d="M1126 236h178l12 40h-202z"/><text x="1214" y="210" text-anchor="middle" font-family="Stick No Bills,sans-serif" font-weight="800" font-size="28" fill="#4a0b20">Tools</text><path fill="#00857e" d="M1310 120h130v240h-130z"/><path fill="#fff3df" d="M1332 150h30v44h-30zM1386 150h30v44h-30zM1332 226h30v44h-30zM1386 226h30v44h-30z"/></g>
+<path fill="#4a0b20" d="M0 356h1440v44H0z"/><path fill="#ffc421" d="M60 376h90v6H60zM260 376h90v6h-90zM460 376h90v6h-90zM860 376h90v6h-90zM1060 376h90v6h-90zM1260 376h90v6h-90z"/>
+<!-- three-wheeler -->
+<g><ellipse cx="712" cy="388" rx="104" ry="8" fill="#24040f"/>
+<path fill="#1a7fd0" d="M622 368V300h146l22 8q16 22 16 60z"/><path fill="#20070f" d="M616 304q-2-72 34-76h84q22 2 32 30l18 50h-14l-22-46h-36v42z"/><path fill="#ffe9b8" d="M736 262h14l20 44h-34z"/>
+<path fill="#20070f" d="M690 262h40v92h-40z"/><path fill="#c8202f" d="M694 312h22v28h-22z"/><path fill="#ffe9b8" d="M640 256h38v38h-44z"/><path fill="#1260a3" d="M622 346h180l4 22H622z"/><path fill="#ffc421" d="M622 326h62v7h-62zM736 326h56l3 7h-59z"/><circle cx="794" cy="322" r="8" fill="#fff3df"/>
+<path fill="#1260a3" d="M762 368q4-28 28-28t26 24z"/><g fill="#20070f"><circle cx="654" cy="370" r="19"/><circle cx="790" cy="372" r="17"/></g><g fill="#d8d2c8"><circle cx="654" cy="370" r="8"/><circle cx="790" cy="372" r="7"/></g></g>
+</svg>
+</div>
+<main class="band" id="out" aria-live="polite"><div class="in">
+<div id="wait" hidden><i></i><span></span></div>
+<div id="msg" hidden class="note"></div>
+<section id="res" hidden></section>
+<div id="empty"><h2>What are you looking for?</h2><p style="margin-top:10px">Your price range, sellers and locations will show here.</p></div>
+</div></main>
+<section class="band how" id="how"><div class="in"><h2>From a photo to a shop</h2><ol>
+<li><h3>Show it or name it</h3><p>Take a photo of a broken part, a shoe or a leaking tap. Google's Gemini AI works out what it is, or who fixes it.</p></li>
+<li><h3>It searches Sri Lanka</h3><p>Gemini searches Google for shops, marketplaces and service providers, with your district first.</p></li>
+<li><h3>Compare and go</h3><p>See the lowest and highest price in rupees, who is selling, and open the place in Google Maps.</p></li>
+</ol></div></section>
+<footer class="band"><div class="in"><p>AI can misread prices, and prices change. Check with the seller before you travel or pay.</p><p>Photos are shrunk on your device, then sent to Google Gemini to identify the item. Koheda does not store them. Google may use what is sent on its free plan to improve its products, so leave people and documents out of the photo.</p></div></footer>
+<script>
+{
+const $=i=>document.getElementById(i),preview=document.documentElement.dataset.mode==='preview';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),rs=n=>'Rs '+Math.round(n).toLocaleString('en-LK');
+const areas='All of Sri Lanka,Ampara,Anuradhapura,Badulla,Batticaloa,Colombo,Galle,Gampaha,Hambantota,Jaffna,Kalutara,Kandy,Kegalle,Kilinochchi,Kurunegala,Mannar,Matale,Matara,Monaragala,Mullaitivu,Nuwara Eliya,Polonnaruwa,Puttalam,Ratnapura,Trincomalee,Vavuniya'.split(',');
+$('area').innerHTML=areas.map(a=>`<option>${a}</option>`).join('');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+$('area').value=areas.includes(store.get('koheda-area'))?store.get('koheda-area'):areas[0];
+$('area').onchange=()=>store.set('koheda-area',$('area').value);
+// Invented sellers, used only in the preview build.
+const O=(title,seller,min,max,location,condition='new',unit='')=>({title,seller,min,max,location,condition,unit,site:'sample listing'});
+const samples={
+'Rice cooker':{name:'Rice cooker, 1.8 litre',kind:'product',about:'Ask for a written warranty, and check that spare inner pots are sold.',offers:[O('1.8 L rice cooker with steamer','Sample Electricals',8900,8900,'Pettah, Colombo'),O('1.8 L cooker, non-stick pot','Sample Home Centre',11500,11500,'Nugegoda, Colombo'),O('1.8 L rice cooker, one year old','Private seller',4500,4500,'Kandy','used'),O('1.8 L cooker, 2 year warranty','Sample Appliances',14900,14900,'Galle'),O('1.8 L digital rice cooker','Sample Megastore',21500,21500,'Kurunegala')]},
+'AC repair':{name:'Air conditioner repair',kind:'service',about:'Ask whether gas refilling and spare parts are included in the visit fee.',offers:[O('Inspection and basic service','Sample Cooling',3500,5000,'Dehiwala, Colombo','','per visit'),O('Full service, split AC','Sample Air Care',5500,7500,'Negombo, Gampaha','','per unit'),O('Service with gas refill','Sample Tech',9000,14000,'Kandy','','per unit')]},
+'Ceiling fan':{name:'Ceiling fan, 56 inch',kind:'product',about:'A low-power BLDC fan costs more to buy but less to run.',offers:[O('56 inch fan, 3 blades','Sample Lighting',9800,9800,'Pettah, Colombo'),O('56 inch BLDC fan with remote','Sample Electricals',24500,24500,'Matara'),O('56 inch fan, fair condition','Private seller',3800,3800,'Jaffna','used')]}};
+let photo='',cur=null,run=0;
+function chips(){const r=store.get('koheda-recent',[]);const a=[...new Set([...(preview?[]:r),...Object.keys(samples)])].slice(0,5);$('chips').innerHTML='<span>Try</span>'+a.map(x=>`<button type="button" class="txt">${esc(x)}</button>`).join('')}
+$('chips').onclick=e=>{if(e.target.matches('button')){clearPhoto();$('q').value=e.target.textContent;go()}};
+function clearPhoto(){photo='';$('shot').hidden=true;$('file').value=''}
+async function take(file){
+  if(!file)return;
+  try{if(!file.type.startsWith('image/'))throw 0;
+    const url=URL.createObjectURL(file),im=new Image;im.src=url;await im.decode();
+    const k=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.max(1,im.naturalWidth*k);c.height=Math.max(1,im.naturalHeight*k);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    photo=c.toDataURL('image/jpeg',.85);$('shot').querySelector('img').src=photo;$('shot').hidden=false;$('msg').hidden=true;
+  }catch{clearPhoto();say('That file could not be opened as a photo. Try a JPG or PNG.')}
+}
+$('photo-btn').onclick=()=>$('file').click();$('file').onchange=e=>take(e.target.files[0]);$('drop').onclick=clearPhoto;
+$('f').ondragover=e=>{e.preventDefault();$('f').classList.add('over')};$('f').ondragleave=()=>$('f').classList.remove('over');
+$('f').ondrop=e=>{e.preventDefault();$('f').classList.remove('over');take(e.dataTransfer.files[0])};
+addEventListener('paste',e=>{const f=[...e.clipboardData.files][0];if(f){e.preventDefault();take(f)}});
+function say(t){$('msg').textContent=t;$('msg').hidden=false}
+const maps=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
+const link=(u,t,c='')=>`<a class="btn ${c}" target="_blank" rel="noopener noreferrer" href="${esc(u)}">${t}</a>`;
+function range(d){
+  if(d.range)return d.range;if(!d.offers.length)return null;
+  const n={};d.offers.forEach(o=>n[o.unit]=(n[o.unit]||0)+1);
+  const unit=Object.keys(n).sort((a,b)=>n[b]-n[a])[0],s=d.offers.filter(o=>o.unit===unit);
+  return{min:Math.min(...s.map(o=>o.min)),max:Math.max(...s.map(o=>o.max)),unit,pts:s.map(o=>(o.min+o.max)/2)};
+}
+function show(d){
+  cur=d;const r=range(d),live=d.mode==='live',where=d.area===areas[0]?'Sri Lanka':d.area+', Sri Lanka';
+  const q=encodeURIComponent(d.query||d.name);
+  $('res').innerHTML=(preview?'<p class="note">Preview with sample prices and sellers. The live site searches the web.</p>':!live?'<p class="note"><b>This is an AI estimate, not live prices.</b> Live listings were not available for this search. Use the links below to check real sellers.</p>':'')+
+  `<div class="head"><div><h2>${esc(d.name)}</h2><p>${esc(d.about)}</p></div><div>${r?`<div class="big">${r.min===r.max?rs(r.min):rs(r.min)+' – '+Math.round(r.max).toLocaleString('en-LK')}</div>${r.pts&&r.max>r.min?`<div class="scale" aria-hidden="true">${r.pts.map(p=>`<i style="left:${(p-r.min)/(r.max-r.min)*100}%"></i>`).join('')}</div>`:''}<div class="ends"><span>${live?`${r.pts.length} price${r.pts.length>1?'s':''} found`:'Typical range'}${r.unit?', '+esc(r.unit):''}</span></div>`:'<p>No reliable price found.</p>'}</div></div>`+
+  (d.offers.length?`<div class="tools"><h3>Where to ${d.kind==='service'?'hire':'buy'}</h3><select id="sort" aria-label="Sort"><option value="">Best match</option><option value="lo">Lowest price</option><option value="hi">Highest price</option></select>${d.offers.some(o=>/used/i.test(o.condition))?'<select id="cond" aria-label="Condition"><option value="">New and used</option><option value="new">New only</option><option value="used">Used only</option></select>':''}</div><ul id="list"></ul>`:
+  d.places?.length?`<div class="tools"><h3>Areas to try</h3></div><ul id="list">${d.places.map(p=>`<li><div class="w"><b>${esc(p.area)}</b></div><small>${esc(p.why)}</small><span></span><div class="act">${link(maps(`${d.name} ${p.area} Sri Lanka`),'Open map')}</div></li>`).join('')}</ul>`:'')+
+  `<div class="more"><p>Keep looking</p>${link(maps(`${d.name} near ${where}`),'Google Maps')}${link('https://ikman.lk/en/ads/sri-lanka?query='+q,'ikman')}${d.kind==='service'?'':link('https://www.daraz.lk/catalog/?q='+q,'Daraz')}</div>`;
+  if(d.suggestions){const f=document.createElement('iframe');f.id='sugg';f.title='Google Search suggestions';f.setAttribute('sandbox','allow-popups allow-popups-to-escape-sandbox');f.srcdoc='<base target="_blank">'+d.suggestions;$('res').append(f)}
+  if(d.offers.length){list();for(const i of['sort','cond'])if($(i))$(i).onchange=list}
+  $('res').hidden=false;$('empty').hidden=true;
+}
+function list(){
+  const s=$('sort').value,c=$('cond')?.value,r=range(cur);let a=cur.offers.filter(o=>!c||(c==='used')===/used/i.test(o.condition));
+  if(s)a=[...a].sort((x,y)=>s==='lo'?x.min-y.min:y.max-x.max);
+  $('list').innerHTML=a.map(o=>`<li><div class="w"><b>${esc(o.title)}</b><small>${esc([o.seller,o.site].filter(Boolean).join(', '))}${/used/i.test(o.condition)?' (used)':''}</small></div><div>${esc(o.location)||'Location not listed'}</div><div class="p">${o.min===r.min&&o.unit===r.unit&&cur.offers.length>1?'<small><span class="best">Lowest</span></small>':''}${rs(o.min)}${o.max>o.min?' – '+o.max.toLocaleString('en-LK'):''}${o.unit?`<small>${esc(o.unit)}</small>`:''}</div><div class="act">${o.url?link(o.url,'See listing','full'):''}${link(maps(preview?`${cur.name} ${o.location}`:[o.seller,o.location,'Sri Lanka'].filter(Boolean).join(' ')),'Map')}</div></li>`).join('');
+}
+async function go(){
+  const q=$('q').value.trim(),area=$('area').value,me=++run,had=photo;$('msg').hidden=true;
+  if(!q&&!photo){say('Type a name or add a photo first.');$('q').focus();return}
+  if(preview){
+    const k=Object.keys(samples).find(x=>x.toLowerCase()===q.toLowerCase());
+    show({mode:'live',area,query:k||'Rice cooker',...samples[k||'Rice cooker']});
+    if(!k)say(had?'Your photo loaded, but this preview has no AI connected. Here is a sample result instead.':'This preview only knows the three samples under the search box. Here is one of them.');
+    $('out').scrollIntoView({behavior:'smooth'});return;
+  }
+  $('res').hidden=$('empty').hidden=true;$('wait').hidden=false;$('go').disabled=true;
+  $('wait').querySelector('span').textContent=had?'Looking at your photo, then searching shops…':'Searching shops across Sri Lanka…';$('out').scrollIntoView({behavior:'smooth'});
+  try{
+    const r=await fetch('api/search',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q,area,image:had||undefined})});
+    const d=await r.json().catch(()=>({}));if(me!==run)return;if(!r.ok)throw Error(d.error||'The search did not work. Please try again.');
+    show(d);store.set('koheda-recent',[d.query,...store.get('koheda-recent',[]).filter(x=>x!==d.query)].slice(0,3));chips();
+  }catch(e){if(me===run)say(e instanceof TypeError?'No connection. Check your internet and try again.':e.message)}
+  finally{if(me===run){$('wait').hidden=true;$('go').disabled=false}}
+}
+$('f').onsubmit=e=>{e.preventDefault();go()};
+chips();if(preview){$('q').value='Rice cooker';show({mode:'live',area:$('area').value,query:'Rice cooker',...samples['Rice cooker']})}
+}
+</script>
+</body>
+</html>

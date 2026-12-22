@@ -1,0 +1,13 @@
+{
+  "name": "koheda",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Find products and services in Sri Lanka by photo or name",
+  "engines": { "node": ">=20.6" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "preview": "node build-preview.js"
+  }
+}
