@@ -28,7 +28,7 @@ async function readJson(req) {
 }
 
 async function search(req, res) {
-  const ip = (process.env.TRUST_PROXY === '1' && req.headers['x-forwarded-for']?.split(',').pop().trim()) || req.socket.remoteAddress;
+  const ip = (process.env.TRUST_PROXY === '1' && (req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for']?.split(',')[0].trim())) || req.socket.remoteAddress;
   const n = (hits.get(ip) || 0) + 1; hits.set(ip, n);
   if (n > PER_MINUTE) return send(res, 429, { error: 'Too many searches. Please wait a minute and try again.' });
   if (!process.env.GEMINI_API_KEY) return send(res, 503, { error: 'Search is not set up yet. Add GEMINI_API_KEY to the .env file and restart the server.' });

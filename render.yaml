@@ -1,0 +1,17 @@
+# Render Blueprint for Koheda. The Gemini key is typed into Render, never stored here.
+services:
+  - type: web
+    name: koheda
+    runtime: node
+    plan: free
+    region: singapore
+    branch: claude/keen-goldberg-0r1v20
+    rootDir: koheda
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: TRUST_PROXY
+        value: "1"

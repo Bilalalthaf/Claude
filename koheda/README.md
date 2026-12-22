@@ -10,6 +10,10 @@ Find a product or service in Sri Lanka from a photo or a name, with price range,
 
 Needs Node 20.6 or newer. Nothing to install. `npm test` runs the tests against a fake Gemini server.
 
+## Put it online with Render
+
+`render.yaml` in the repository root sets everything up. In Render choose New, Blueprint, pick this repository and the branch, and paste the Gemini key when asked.
+
 ## How it works
 
 - `gemini.js` turns the photo or words into search keywords, then looks for offers in this order:
