@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Koheda promo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&family=Noto+Sans+Sinhala:wght@700&family=Noto+Sans+Tamil:wght@700&family=Stick+No+Bills:wght@600;800&display=block">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1080px;height:1920px;overflow:hidden;background:#ffe08a;color:#5b2136;font-family:Figtree,"Noto Sans Sinhala","Noto Sans Tamil",sans-serif}
+.s{position:absolute;inset:0;overflow:hidden}.a{position:absolute}.f{font-family:"Stick No Bills",Figtree,sans-serif;font-weight:800;line-height:.98}
+.c{left:0;right:0;text-align:center}
+.sky{background:linear-gradient(#ffd666,#fff1c4)}
+.bub{background:#fff;border-radius:44px;padding:26px 44px;font-size:56px;font-weight:700;white-space:nowrap;box-shadow:0 12px 0 #e0a83a66}
+.bub::after{content:"";position:absolute;bottom:-34px;left:80px;border:20px solid transparent;border-top-color:#fff;border-left-color:#fff}
+.win{width:620px;height:430px;background:#fff6e6;border-radius:26px;overflow:hidden;box-shadow:0 18px 50px #2a0c1866;color:#5b2136}
+.win .bar{height:64px;background:#e9d5c2;display:flex;align-items:center;gap:12px;padding:0 24px}.win .bar i{width:20px;height:20px;border-radius:50%;background:#c95c78}.win .bar b{margin-left:16px;font-size:26px;background:#fff;border-radius:12px;padding:6px 20px;flex:1}
+.ln{height:26px;border-radius:13px;background:#eadccb;margin:26px 30px 0}
+.phone{width:640px;height:1060px;background:#3b1424;border-radius:84px;padding:22px;box-shadow:0 34px 0 #5b213622,0 40px 80px #5b213633}
+.scr{position:relative;width:100%;height:100%;border-radius:64px;overflow:hidden;background:#fff}
+.cam{background:#ffe9b8}.cor{width:70px;height:70px;border:9px solid #fff}
+.pill{white-space:nowrap;border-radius:60px;padding:16px 36px;font-size:42px;font-weight:700}
+.row{left:26px;width:544px;height:148px;background:#fff;border:3px solid #5b213622;border-radius:28px;display:flex;align-items:center;gap:20px;padding:0 24px}
+.row .t{flex:1;min-width:0}.row .t b{display:block;white-space:nowrap;font-size:38px;line-height:1.15}.row .t span{font-size:27px;color:#007a74;font-weight:600}
+.row .p{font-size:56px;white-space:nowrap}
+.row .i{width:88px;height:88px;border-radius:18px;background:#fff5da;padding:8px;flex:none}
+.best{background:#007a74;color:#fff;border-radius:12px;padding:6px 20px;font-size:28px;font-weight:700}
+.btn{border-radius:30px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:20px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><symbol id="ring" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M5 3h4l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol></svg>
+<div id="stage"></div>
+<script>
+// Every frame is drawn from the time alone, so seek(t) always gives the same picture.
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lin=(t,a,b)=>clamp((t-a)/(b-a)),mix=(a,b,k)=>a+(b-a)*k;
+const out=k=>1-(1-k)**4,inout=k=>k<.5?8*k**4:1-(-2*k+2)**4/2,pop=k=>k<=0?0:k>=1?1:1+2.2*(k-1)**3+1.2*(k-1)**2;
+const at=(t,a,d=.4)=>pop(lin(t,a,a+d)),hit=(t,a,d=.25)=>t<a?0:1-lin(t,a,a+d); // hit: 1 on the beat, then fades
+let STREET='',TUK='',COOK='';
+const TR=o=>`transform:translate(${o.x||0}px,${o.y||0}px) rotate(${o.r||0}deg) scale(${o.s??1});opacity:${o.o??1};`;
+const el=(cls,css,html='')=>`<div class="a ${cls}" style="${css}">${html}</div>`;
+const street=(shift,y=0)=>{const w=2088,x=-(((shift%w)+w)%w);return el('',`left:0;top:${1340+y}px;width:${w*2+4}px;height:580px;transform:translateX(${x}px)`,`<svg style="position:absolute;left:0" width="${w+2}" height="580" viewBox="0 0 1440 400" preserveAspectRatio="none">${STREET}</svg><svg style="position:absolute;left:${w}px" width="${w+2}" height="580" viewBox="0 0 1440 400" preserveAspectRatio="none">${STREET}</svg>`)};
+const tuk=(x,y,s,t,moving=1)=>{const b=Math.sin(t*22)*(moving?5:2.5);return el('',`left:${x}px;top:${y+b}px;width:${330*s}px;height:${262*s}px;transform:rotate(${moving?Math.sin(t*17)*.8:0}deg)`,`<svg width="100%" height="100%" viewBox="606 218 218 180" style="overflow:visible">${TUK}</svg>`)};
+const head=(t,a,l1,l2,col='#5b2136',y=250,size=128)=>el('c f',`top:${y}px;font-size:${size}px;color:${col};${TR({y:mix(70,0,out(lin(t,a,a+.35))),o:lin(t,a,a+.15)})}`,`${l1}${l2?`<div style="${TR({s:mix(.8,1,at(t,a+.5)),o:lin(t,a+.5,a+.62)})}">${l2}</div>`:''}`);
+const phone=(x,y,r,s,html)=>el('phone',`left:220px;top:470px;${TR({x,y,r,s})}`,`<div class="scr">${html}</div>`);
+
+// 0-3 s: the question everyone asks
+function ask(t){const k=1+.16*hit(t,0,.3)+.05*hit(t,.5)+.05*hit(t,1),qs=[['Rice cooker එක කොහෙද?',70,800,1,-4],['Phone cover එක කොහෙද?',190,985,1.5,3],['Fan එක කොහෙද?',110,1170,2,-2]];
+return`<div class="s sky">${el('','left:-60px;top:180px;width:1200px;height:1200px;border-radius:50%;background:#fff6da;opacity:.55;transform:scale('+(1+.03*Math.sin(t*6))+')')}${street(120+t*14)}${tuk(360,1590,1.15,t,0)}
+${el('c f',`top:350px;font-size:226px;color:#d92d3c;transform:scale(${k}) rotate(${-3+1.5*Math.sin(t*3)}deg)`,'කොහෙද?')}
+${el('c','top:660px;font-size:58px;font-weight:700;'+TR({o:1}),'“Where can I get one?”')}
+${qs.map(([q,x,y,a,r],i)=>el('bub',`left:${x}px;top:${y}px;transform-origin:15% 110%;${TR({s:at(t,a),r:r+Math.sin(t*4+i)*1.2,o:t<a?0:1})}`,q)).join('')}</div>`}
+
+// 3-6 s: the old way
+const WINS=[['Shop 1',90,980,-7],['Shop 2',380,1130,6],['Shop 3',40,1260,4],['Shop 4',420,900,-4],['Shop 5',200,1060,9],['Shop 6',360,1330,-8],['Shop 7',60,860,3],['Shop 8',270,1180,-3]];
+function old(t){const T=t-3,shake=hit(T%.5,0,.2)*9*Math.sin(t*90),go=lin(T,2.62,3);
+const w=[['20 tabs.',0],['12 calls.',.75],['Still no price?!',1.5]];
+return`<div class="s" style="background:#5b2136">${WINS.map(([n,x,y,r],i)=>{const a=.1+i*.25,k=at(T,a,.3);return el('win',`left:${x+shake}px;top:${y}px;${TR({y:mix(900,0,k)+go*go*1500,r:r+go*40*(i%2?1:-1),o:T<a?0:1})}`,`<div class="bar"><i></i><i></i><i></i><b>${n}</b></div>${i%3===2?'<div class="f" style="font-size:78px;text-align:center;padding-top:110px;color:#d92d3c">Call for price</div>':i%3===1?'<div class="f" style="font-size:78px;text-align:center;padding-top:110px;color:#8d5468">Out of stock</div>':'<div class="ln" style="width:300px;height:120px"></div><div class="ln" style="width:480px"></div><div class="ln" style="width:380px"></div>'}`)}).join('')}
+${w.map(([s,a],i)=>el('c f',`top:${230+i*172}px;font-size:${i===2?152:170}px;color:${i===2?'#ffd65c':'#fff3df'};${TR({s:mix(1.7,1,out(lin(T,a,a+.22))),o:lin(T,a,a+.08)*(1-go)})}`,s)).join('')}</div>`}
+
+// 6-9 s: Koheda drives in
+function meet(t){const T=t-6,x=mix(-620,1180,T<1?out(T)*.47:T<2.3?.47:.47+.53*lin(T,2.3,2.9)**2),mv=T<1||T>2.3,sh=T<1?out(T)*900:T<2.3?900+(T-1)*60:978+lin(T,2.3,3)**2*900;
+return`<div class="s sky">${el('','left:140px;top:300px;width:800px;height:800px;border-radius:50%;background:#fff6da;opacity:.7;transform:scale('+at(T,.2,.6)+')')}${street(sh)}${tuk(x,1455,1.9,t,mv)}${mv?[0,1,2].map(i=>el('',`left:${x-150-i*60}px;top:${1800-i*46}px;width:${130-i*20}px;height:12px;border-radius:6px;background:#fff3df;opacity:.8`)).join(''):''}
+${el('c','top:360px;font-size:62px;font-weight:700;'+TR({y:mix(40,0,out(lin(T,.4,.8))),o:lin(T,.4,.6)}),'Now just ask')}
+${el('c f',`top:450px;font-size:290px;color:#d92d3c;${TR({s:at(T,.75,.45)*(1+.05*hit(T,1.5)),o:T<.75?0:1})}`,'Koheda')}
+${el('c','top:775px;font-size:60px;font-weight:700;line-height:1.3;'+TR({y:mix(40,0,out(lin(T,1.25,1.6))),o:lin(T,1.25,1.45)}),'The price finder<br>for Sri Lanka')}</div>`}
+
+// 9-14 s: snap it, or type it
+function snap(t){const T=t-9,fl=hit(T,1.5,.35),shot=T>=1.5,ty=T>=2.75,q='rice cooker'.slice(0,Math.max(0,Math.floor((T-3.05)*13))),press=T>4.35&&T<4.55?.94:1,sway=shot?0:Math.sin(t*5)*10*(1-lin(T,1,1.5));
+const cam=`<div class="s cam">${el('',`left:58px;top:270px;width:480px;transform:translate(${sway}px,${-sway/2}px) scale(${shot?1.05:mix(.92,1.05,lin(T,.3,1.4))})`,COOK)}${[[70,210,'border-right:0;border-bottom:0;border-radius:24px 0 0'],[456,210,'border-left:0;border-bottom:0;border-radius:0 24px 0 0'],[70,740,'border-right:0;border-top:0;border-radius:0 0 0 24px'],[456,740,'border-left:0;border-top:0;border-radius:0 0 24px']].map(([x,y,c])=>el('cor',`left:${x}px;top:${y}px;${c};border-color:${shot?'#007a74':'#fff'}`)).join('')}
+${el('','left:0;right:0;bottom:0;height:176px;background:#3b1424')}${el('',`left:243px;bottom:33px;width:110px;height:110px;border-radius:50%;background:#fff;border:12px solid #d92d3c;transform:scale(${1-.18*hit(T,1.42,.2)})`)}
+${el('pill',`left:120px;top:100px;width:356px;text-align:center;background:#007a74;color:#fff;font-size:42px;${TR({s:at(T,1.8),o:T<1.8?0:1})}`,'Rice cooker ✓')}</div>`;
+const typed=`<div class="s" style="background:linear-gradient(#ffe08a,#fff6da)">${el('c f','top:96px;font-size:92px','Koheda')}<div class="a" style="left:26px;top:240px;width:544px;height:400px;background:#fff;border-radius:40px;box-shadow:0 14px 0 #e9b94a55"></div>
+${el('','left:56px;top:276px;width:484px;height:130px;border-radius:26px;border:5px solid #007a74;font-size:52px;font-weight:600;padding:28px',q+(Math.floor(t*4)%2?'<span style="color:#d92d3c">|</span>':''))}
+${el('btn',`left:56px;top:446px;width:484px;height:130px;background:#d92d3c;color:#fff;font-size:54px;transform:scale(${press})`,'Find it')}
+${el('c',`top:720px;font-size:46px;font-weight:700;line-height:1.55;${TR({o:lin(T,3.3,3.6)})}`,'English<br>සිංහල<br>தமிழ்')}</div>`;
+const sl=inout(lin(T,2.5,2.95));
+return`<div class="s" style="background:#f99a61">${el('','left:-260px;top:560px;width:1600px;height:1600px;border-radius:50%;background:#ffb27e')}
+${T<2.6?head(t,9.1,'Snap a photo',''):head(t,11.7,'Or just type it','')}
+${phone(0,mix(1400,40,out(lin(T,0,.55))),mix(8,-2,out(lin(T,0,.7)))+Math.sin(t*2)*.8,1.06,`<div class="s" style="transform:translateX(${-sl*100}%)">${cam}</div><div class="s" style="transform:translateX(${100-sl*100}%)">${typed}</div>`)}
+${fl?el('s','background:#fff;opacity:'+fl):''}</div>`}
+
+// 14-18.5 s: 100 sites
+const NAMES='ikman,Singer,Abans,Softlogic,BigDeals,Singhagiri,Glomark,Tudo,Laptop.lk,Fashion Bug,Books.lk,PetMart,SimplyTek,Cosmetics.lk,Homemart,Wish,Uhome,BetaBuy,Hameedia,Notely,Odel,Idealz,Cookie Monster,Mimosa'.split(',');
+function sites(t){const T=t-14,k=out(lin(T,.2,2.4)),n=Math.round(k*100),cols=['#fff3df','#ffd65c','#f99a61','#ffe9e0'];
+const rows=[0,1,2,3,4,5].map(r=>{const d=r%2?1:-1,l=[...NAMES.slice(r*4),...NAMES.slice(0,r*4)];return el('',`left:${d<0?-60:-1500}px;top:${1010+r*122}px;display:flex;gap:22px;transform:translateX(${d*(T*230+r*40)}px)`,l.concat(l).slice(0,14).map((x,i)=>`<div class="pill" style="background:${cols[(i+r)%4]};color:#5b2136">${x}</div>`).join(''))}).join('');
+return`<div class="s" style="background:#0d8a83">${el('','left:90px;top:120px;width:900px;height:900px;border-radius:50%;background:#1ba199;transform:scale('+(at(T,0,.5)*(1+.06*hit(T,2.4,.4)))+')')}${rows}
+${el('c f',`top:270px;font-size:420px;color:#fff;font-variant-numeric:tabular-nums;transform:scale(${1+.14*hit(T,2.4,.4)})`,n+(T>=2.4?'+':''))}
+${el('c f',`top:690px;font-size:112px;color:#ffd65c;${TR({y:mix(50,0,out(lin(T,.5,.9))),o:lin(T,.5,.7)})}`,'Sri Lankan sites')}
+${el('c f',`top:815px;font-size:112px;color:#fff;${TR({s:mix(1.6,1,out(lin(T,2.4,2.65))),o:lin(T,2.4,2.5)})}`,'One search.')}</div>`}
+
+// 18.5-24 s: real results for this search on 22 December 2026
+const RES=[['BNI 600ml','genuineproduct247',4950,1.5],['Abans 0.6L','tudo.lk',5280,.5],['Telesonic 1L','safetrade.lk',5700,2],['Abans 0.6L','buyabans.com',6490,1],['Singer 1L','singersl.com',7409,.75]];
+function results(t){const T=t-18.5,order=[...RES.keys()].sort((a,b)=>RES[a][3]-RES[b][3]),so=inout(lin(T,2.5,3.1)),n=Math.round(out(lin(T,.5,2.3))*50);
+const rows=RES.map(([a,s,p,d],i)=>{const from=order.indexOf(i),y=mix(from,i,so)*158+200,b=i===0&&T>3.2;return el('row',`top:${y}px;z-index:${i===0?3:1};${b?'border-color:#007a74;background:#eefaf7;':''}${TR({x:mix(620,0,out(lin(T,d,d+.35))),s:1+(i===0?.05*hit(T,3.2,.5):0)+.03*Math.sin(so*Math.PI)})}`,`<div class="i">${COOK}</div><div class="t"><b>${a}</b><span>${s}</span></div><div class="p f">${p.toLocaleString('en-LK')}</div>`)}).join('');
+return`<div class="s" style="background:#ffd666">${el('','left:-300px;top:700px;width:1680px;height:1680px;border-radius:50%;background:#ffe59c')}
+${T<2.5?head(t,18.6,'Prices pop up live',''):head(t,21,'Lowest price first','','#d92d3c')}
+${phone(0,mix(1400,40,out(lin(T,0,.5))),mix(-7,1.5,out(lin(T,0,.7))),1.06,`${el('f','left:32px;top:64px;font-size:62px','Rice cooker')}${el('','left:34px;top:134px;font-size:32px;font-weight:600;color:#8d5468',`${n} prices in Rs, 22 Dec 2026`)}${rows}${el('best',`right:14px;top:182px;z-index:5;${TR({s:at(T,3.2),r:4,o:T<3.2?0:1})}`,'Lowest')}`)}</div>`}
+
+// 24-26.5 s: call
+function call(t){const T=t-24,pr=T>.95&&T<1.15?.92:1,on=T>1.05,wob=on?Math.sin(t*60)*4*(1-lin((T-1.05)%.75,.3,.5)):0;
+return`<div class="s" style="background:#d92d3c">${on?[0,1,2].map(i=>{const k=((T-1.05)*1.1+i/3)%1;return el('',`left:190px;top:750px;width:700px;height:700px;border-radius:50%;border:${mix(26,2,k)}px solid #ffd65c;opacity:${(1-k)*.8};transform:scale(${mix(.5,1.9,k)})`)}).join(''):''}
+${head(t,24.05,'Found it?','Call the shop.','#fff3df',290,170)}
+${el('',`left:90px;top:860px;width:900px;height:480px;background:#fff;border-radius:64px;padding:52px;box-shadow:0 26px 0 #a81d2b;${TR({s:at(T,.1,.45),r:wob*.3})}`,`<div style="display:flex;gap:34px;align-items:center"><div style="width:170px;height:170px;background:#fff5da;border-radius:34px;padding:16px">${COOK}</div><div><div style="font-size:50px;font-weight:700;line-height:1.1">Rice cooker</div><div class="f" style="font-size:96px;margin-top:14px">Rs 4,950</div></div></div>
+<div style="display:flex;gap:26px;margin-top:44px"><div class="btn" style="flex:1;height:150px;font-size:58px;background:${on?'#007a74':'#fff'};color:${on?'#fff':'#007a74'};border:7px solid #007a74;transform:scale(${pr}) rotate(${wob}deg)"><svg width="66" height="66"><use href="#ring"/></svg>Call</div><div class="btn" style="flex:1;height:150px;font-size:58px;background:#007a74;color:#fff">See item</div></div>`)}
+${el('',`left:${mix(900,385,out(lin(T,.4,.9)))}px;top:${mix(1750,1215,out(lin(T,.4,.9)))+(T>1.3?lin(T,1.3,1.7)*700:0)}px;width:110px;height:110px;border-radius:50%;background:#5b213699;border:9px solid #fff;transform:scale(${pr})`)}</div>`}
+
+// 26.5-30 s: where to go
+function end(t){const T=t-26.5,x=mix(-640,227,out(lin(T,0,1)));
+return`<div class="s sky">${el('','left:40px;top:190px;width:1000px;height:1000px;border-radius:50%;background:#fff6da;opacity:.75;transform:scale('+at(T,0,.6)+')')}${street(200+out(lin(T,0,1))*700+T*12)}${tuk(x,1455,1.9,t,T<1)}
+${el('c f',`top:300px;font-size:280px;color:#d92d3c;${TR({s:at(T,.1,.45)*(1+.05*hit(T,1.5,.3)),o:T<.1?0:1})}`,'Koheda')}
+${el('c f',`top:590px;font-size:104px;${TR({y:mix(50,0,out(lin(T,.5,.85))),o:lin(T,.5,.7)})}`,'Find it. Compare it.<br>Call the shop.')}
+${el('c',`top:850px;${TR({s:at(T,1,.45)*(1+.04*hit(T,2,.3)),o:T<1?0:1})}`,'<span class="pill" style="display:inline-block;background:#d92d3c;color:#fff;font-size:62px;padding:26px 54px;box-shadow:0 12px 0 #a81d2b">koheda.onrender.com</span>')}
+${el('c',`top:1050px;font-size:54px;font-weight:700;${TR({y:mix(30,0,out(lin(T,1.5,1.8))),o:lin(T,1.5,1.7)})}`,'Free. No app. No sign-up.')}</div>`}
+
+const SC=[[0,ask],[3,old],[6,meet],[9,snap],[14,sites],[18.5,results],[24,call],[26.5,end]];
+// Each scene opens over the last one in a growing circle.
+const FROM=[[540,960],[540,1000],[100,1650],[1080,1650],[540,1100],[540,600],[540,1300],[540,1100]];
+window.seek=t=>{const i=SC.findLastIndex(s=>s[0]<=t+1e-6),[a,f]=SC[i],k=lin(t,a,a+.35);let h='';
+if(i&&k<1){h=SC[i-1][1](a-.001)+`<div class="s" style="clip-path:circle(${inout(clamp(k+.12))*2250}px at ${FROM[i][0]}px ${FROM[i][1]}px)">${f(t)}</div>`}else h=f(t);
+document.getElementById('stage').innerHTML=h};
+window.ready=(async()=>{const site=await(await fetch('../public/index.html')).text(),svg=site.slice(site.indexOf('<svg class="street"'));const inner=svg.slice(svg.indexOf('>')+1,svg.indexOf('</svg>')),[a,b]=inner.split('<!-- three-wheeler -->');STREET=a;TUK=b;COOK=await(await fetch('cooker.svg')).text();
+await Promise.all(['800 40px "Stick No Bills"','600 40px Figtree','700 40px Figtree','400 40px Figtree','700 40px "Noto Sans Sinhala"','700 40px "Noto Sans Tamil"'].map(f=>document.fonts.load(f,'Aකොහෙද සිංහල தமிழ்')));seek(0);await document.fonts.ready;return[...document.fonts].filter(f=>f.status==='loaded').length})();
+</script></body></html>

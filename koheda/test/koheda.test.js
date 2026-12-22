@@ -2,7 +2,7 @@ import test, { before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { fill, getShelf } from '../catalog.js';
-import { SELLS } from '../sells.js';
+import { likely, SELLS } from '../sells.js';
 import { PHONES } from '../phones.js';
 import { fits, live, matches, onShelf, parse, picture, plain, searchStores, STORES } from '../stores.js';
 
@@ -86,6 +86,8 @@ test('nothing found: labelled estimate, no offers', async () => {
   const d = await (await post({ q: 'kettle' })).json();
   assert.equal(d.mode, 'estimate'); assert.deepEqual(d.offers, []); assert.equal(d.range.max, 9000);
   assert.equal(d.likely.length, 20); assert.equal(new Set(d.likely.map(s => s.site)).size, 20); assert.equal(d.likely[0].site, 'singersl.com'); assert.ok(d.likely.some(s => s.site === 'daraz.lk')); assert.match(d.likely[0].see, /^https:.*(fan|kettle)/);
+  const food = likely('rice', ['groceries and household supplies']); assert.equal(food.length, 20); assert.equal(food[0].site, 'keellssuper.com'); assert.ok(food.some(s => s.site === 'daraz.lk'));
+  assert.ok(!likely('piano', ['general']).some(s => s.site === 'keellssuper.com'));
   for (const h of Object.values(SELLS).join(' ').split(' ')) assert.ok(STORES.some(s => s.host === h), h);
   assert.equal(d.sites.length, STORES.length + 1);
 });
@@ -157,4 +159,13 @@ test('bad input is refused, then the rate limit applies', async () => {
   assert.equal((await post({ image: 'data:text/html;base64,AAAA' })).status, 400);
   let s; for (let i = 0; i < 100; i++) s = (await post({ q: '' })).status;
   assert.equal(s, 429);
+});
+
+test('a shop with everything on one page is read once and searched from the copy', async () => {
+  const real = global.fetch, shop = { ...STORES.find(s => s.host === 'spiceisle.lk'), host: 'spice.test' }; let asked = 0;
+  global.fetch = async () => { asked++; return new Response('<li class="card"><img class="card-img" src="/a.webp"><a class="card-link" href="/products/pepper/">Black Pepper</a><strong class="price-now">Rs. 850</strong></li><li class="card"><a class="card-link" href="/products/clove/">Cloves</a><strong class="price-now">Rs. 400</strong></li>'); };
+  try {
+    const [a] = await searchStores(['pepper'], [shop]), [b] = await searchStores(['cloves'], [shop]);
+    assert.equal(a.items[0].min, 850); assert.equal(a.items[0].url, 'https://spice.test/products/pepper/'); assert.equal(b.items[0].title, 'Cloves'); assert.equal(asked, 1);
+  } finally { global.fetch = real; }
 });

@@ -5,7 +5,7 @@ import { PHONES } from './phones.js';
 const UA = 'KohedaBot/1.0 (+https://koheda.onrender.com)';
 const TIMEOUT = 9_000, PER_STORE = 6;
 // Shops asked at the same time, and when to stop waiting for the slow ones.
-const AT_ONCE = 34, DEADLINE = 24_000;
+const AT_ONCE = 48, DEADLINE = 24_000;
 
 const PATHS = {
   shopify: q => `/search/suggest.json?q=${q}&resources%5Btype%5D=product&resources%5Blimit%5D=10`,
@@ -19,6 +19,7 @@ const SEE = { shopify: q => `/search?q=${q}&type=product`, woo: q => `/?s=${q}&p
 const IMG = /<img[^>]*?\ssrc="([^"]+)"/;
 const h = (name, host, path, card, title, price, link, img = IMG, before = 0) => ({ name, host, type: 'html', path, card, title, price, link, img, before });
 const s = (type, name, host) => ({ type, name, host });
+const all = (name, host, page, ...rest) => ({ ...h(name, host, () => [].concat(page)[0], ...rest), whole: [].concat(page) });
 // WooCommerce shops whose product feed is closed but whose search page is open.
 const w = (name, host) => h(name, host, SEE.woo, /class="[^"]*\btype-product\b/, /(?:loop-product__title|entities-title)"[^>]*>(?:\s*<a[^>]*>)?([^<]+)/, wooPrice, /href="(https:\/\/[^"]+\/product\/[^"]+)"/);
 function wooPrice(card) {
@@ -73,6 +74,37 @@ export const STORES = [
   h('MSK Computers', 'www.mskcomputers.lk', q => `/products/search?q=${q}`, '<a href="https://www.mskcomputers.lk/', /<h3[^>]*>([\s\S]*?)<\/h3>/, /LKR\s*([\d,.]+)/, /^([\w-]+\/[\w-]+)"/),
   h('Twee Line', 'tweeline.lk', q => `/shop?q=${q}`, '<h3 class="line-clamp-2', /<a[^>]*>([^<]+)</, />\s*Rs\.?\s*([\d,.]+)/, /href="([^"]+)"/, IMG, 1),
   h('SafeTrade', 'safetrade.lk', q => `/search?keyword=${q}`, '<h3 class="fw-400', /<a[^>]*>([^<]+)</, /text-primary">\s*Rs\.?\s*([\d,.]+)/, /href="([^"]*\/product\/[^"]+)"/, IMG, 1),
+  // Groceries and food
+  s('shopify', 'SPAR', 'spar2u.lk'), s('shopify', 'Bring Maalu', 'bringmaalu.lk'), s('shopify', 'The Grocery Basket', 'thegrocerybasketsl.com'),
+  s('shopify', 'UOS', 'uos.lk'), s('shopify', 'eBuyOnline', 'ebuyonline.lk'), s('shopify', 'Lakdiva Tea', 'lakdivatea.com'),
+  s('shopify', 'The Beans Coffee', 'www.thebeans.lk'), s('shopify', 'Temple Grounds Coffee', 'templegroundscoffee.lk'), s('shopify', 'uStore', 'ustore.lk'),
+  s('shopify', 'Soul Coffee', 'www.soulcoffee.lk'),
+  s('woo', 'Sugar World', 'sugarworld.lk'), s('woo', 'Nature Fresh', 'naturefresh.lk'), s('woo', 'Nuts & Co', 'nutsandco.lk'),
+  s('woo', 'Chocolate.lk', 'chocolate.lk'), s('woo', 'TNS-GO', 'tns-go.com'), s('woo', 'Bunny Cakes', 'bunnycakeslk.com'),
+  s('woo', 'Cake.lk', 'cake.lk'), s('woo', 'Love Ceylon', 'love-ceylon.com'), s('woo', 'Damn Fine Coffee', 'damnfine.co'),
+  s('woo', 'BreadTalk', 'breadtalk.lk'), s('woo', 'NutHouse', 'nuthouse.lk'), s('woo', 'Convenience Store', 'conveniencestore.lk'),
+  s('woo', 'Korean Mini Mart', 'koreanminimart.lk'), s('woo', 'Milky Fresh Dairies', 'milkyfresh.lk'), s('woo', 'Maxies', 'www.maxies.lk'),
+  s('woo', 'The Cake Factory', 'www.cakefactory.lk'), s('woo', 'Treats N Stuff', 'treatsnstuff.com'), s('woo', 'Fuel Juices', 'fuel.lk'),
+  s('woo', 'Ceylon Brands', 'www.ceylonbrands.lk'), s('woo', 'MyHerbals', 'myherbals.lk'),
+  w('The Chocolate House', 'thechocolatehouse.lk'), w('MD Foods', 'mdfood.lk'),
+  h('Nutty Frutyss', 'nuttyfrutyss.lk', SEE.woo, '<div class="nf-card-body"', /nf-card-title"[^>]*>([^<]+)/, /currencySymbol"[^>]*>[^<]*<\/span>(?:&nbsp;|\s)*([\d,.]+)/, /nf-card-title"[^>]*href="([^"]+)"/, IMG, 1),
+  h('Three Star Organic', 'threestarorganic.com', q => `/shop?q=${q}`, '<article class="p-card', /class="p-name"[^>]*>\s*<a[^>]*>([^<]+)/, /class="p-now"[^>]*>\s*Rs\.?\s*([\d,.]+)/, /href="([^"]*\/product\/[^"]+)"/),
+  h('Apestore', 'www.apestore.lk', q => `/shop?q=${q}`, /<a[^>]*href="(?=\/shop\/[^"/]+\/[^"/]+"|\/product\/)/, /<h3[^>]*>([^<]+)/, />\s*Rs\.?(?:\s|<!-- -->)*([\d,.]+)/, /^([^"]+)"/, /\ssrc="([^"]+)"/),
+  h('Maruwata', 'maruwata.com', q => `/search.php?query=${q}`, /search-product-image"/, /<h3>\s*<a[^>]*>([^<]+)/, /search-new-price"[^>]*>\s*Rs\.?\s*([\d,.]+)/, /<h3>\s*<a\s+href="([^"]+)"/),
+  h('Noonuts', 'noonuts.com', q => `/search?controller=search&s=${q}`, '<div class="thumbnail-container"', /product-title"[^>]*>\s*<a[^>]*>([^<]+)/, /class="price"[^>]*>\s*Rs\.?\s*([\d,.]+)/, /href="([^"#]+)/),
+  h('Shalanka', 'shalanka.lk', q => `/index.php?page=products&q=${q}`, /<a class="product-image"/, /<h3>\s*<a[^>]*>([^<]+)/, /<strong>\s*LKR\s*([\d,.]+)/, c => /href="([^"]+)"/.exec(c)?.[1].replace(/&amp;/g, '&')),
+  // Small shops with everything on one page. The page is kept for a few hours, so these shops are asked rarely.
+  all('Spice Isle', 'spiceisle.lk', '/', '<li class="card"', /class="card-link"[^>]*>([^<]+)/, /class="price-now">\s*Rs\.?\s*([\d,.]+)/, /href="(\/products\/[^"]+)"/),
+  all('Sihini Spices', 'sihinispices.com', '/', '<article class="product-card"', /<h3>([^<]+)/, /product-price">\s*LKR\s*([\d,.]+)/, /href="([^"]*\/product\/[^"]+)"/),
+  all('K Foods', 'kfoods.lk', '/', '<article class="pcard', /class="pcard__name"[^>]*>\s*<a[^>]*>([^<]+)/, /pcard__amount">\s*LKR\s*(?:<!-- -->)?\s*([\d,.]+)/, /href="(\/products\/[^"]+)"/),
+  all('PowerCrunch', 'www.powercrunch.lk', '/en', /<article/, /<h3[^>]*>([^<]+)/, />\s*රු\.?\s*([\d,.]+)/, /href="([^"]*\/shop\/[^"]+)"/, /\ssrc="([^"]+)"/),
+  all('Miss Nutri', 'missnutri.lk', '/', /class="ProductCard-module__\w+__card[ "]/, /<h3[^>]*>([^<]+)/, />\s*Rs\.?(?:\s|<!-- -->)*([\d,.]+)/, /href="(\/product\/[^"]+)"/, /\ssrc="([^"]+)"/),
+  all('Coco Lanka', 'ceyloncocolanka.com', '/', '<article class="prod-card', /<h3>\s*<a[^>]*>([^<]+)/, /class="price">\s*Rs\.?\s*([\d,.]+)/, /href="([^"]*\/products\/[^"]+)"/),
+  all('Ceylon Rich Products', 'www.ceylonrichproducts.com', '/products', /label-mono capitalize/, /<a[^>]*href="\/products\/[^"]+"[^>]*>([^<]+)/, />\s*([\d,.]+)(?:\s|<!-- -->)*LKR/, /href="(\/products\/[^"]+)"/, /\ssrc="([^"]+)"/, 1),
+  all('Negombo Dry Fish', 'dryfish.shophere.lk', '/store/dryfish/', /<h3 class="heading-title product-name"/, /<a[^>]*>([^<]+)/, wooPrice, /href="([^"]*\/product\/[^"]+)"/, /data-src="([^"]+)"/, 1),
+  all('Kavum Kokis', 'kavumkokis.com', '/shop', /shop-product-card/, /product-title-limit[^>]*>([^<]+)/, /product-price[^>]*>\s*([\d,.]+)\s*LKR/, /href="([^"]*\/product\/[^"]+)"/),
+  all('Nut Shut', 'www.nutshut.lk', [1, 2, 3, 4, 5, 8].map(n => `/products.php?category=${n}`), /class="item-box shop-item/, /item-title">([^<]+)/, /<span>\s*Rs\.?\s*([\d,.]+)/, /href="(product\.php\?id=\d+)"/),
+  all('Lakwimana', 'lakwimana.com', '/cakes/lakwimana-cakes-c-43_183.html', /class="productHolder/, /pr_name">\s*<a[^>]*>([^<]+)/, c => /pr_price">([\s\S]*?)<\/p>/.exec(c)?.[1].replace(/<del[\s\S]*?<\/del>/g, '').match(/Rs:?\s*([\d,.]+)/)?.[1], /href="([^"]+-p-\d+\.html)/, /data-src="([^"]+)"/),
   w('ABtronics', 'abtronics.lk'), w('Smartwatches.lk', 'smartwatches.lk'),
   h('Tudo', 'tudo.lk', q => `/products?s=${q}`, 'class="mp-mobile-shop-image"', /<h3><a[^>]*>([^<]+)</, /<strong>LKR\s*([\d,.]+)/, /href="(\/product\/[^"]+)"/),
   h('OKNET', 'oknet.lk', q => `/search/?q=${q}`, 'class="card-copy"', /<h3>([^<]+)</, /class="cur lkr"><span>LKR\s*([\d,.]+)/, /href="(\/products\/[^"]+)"/, IMG, 1),
@@ -177,6 +209,25 @@ export function onShelf(rows, q) {
     .map(({ type, ...r }) => ({ ...r, title: plain(r.title), image: picture(small(r.image), 'cdn.shopify.com') }));
 }
 
+// One-page shops: the page is read at most once in 6 hours, shared by every search. An old copy is used if a refresh fails.
+const pages = new Map();
+const gone = signal => new Promise((_, no) => signal.addEventListener('abort', () => no(signal.reason), { once: true }));
+function pageOf(store) {
+  const had = pages.get(store.host);
+  if (had && Date.now() - had.at < 6 * 3600_000) return had.rows;
+  const rows = Promise.all(store.whole.map(async path => {
+    const r = await fetch(`https://${store.host}${path}`, { headers: { 'user-agent': UA, accept: 'text/html' }, signal: AbortSignal.timeout(20_000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return parse(store, await r.text());
+  })).then(all => all.flat());
+  const kept = { at: Date.now(), rows };
+  pages.set(store.host, kept);
+  // After a failure, try again in 5 minutes.
+  kept.rows = rows.catch(e => { kept.at = Date.now() - 6 * 3600_000 + 300_000; if (had) return had.rows; throw e; });
+  kept.rows.catch(() => {});
+  return kept.rows;
+}
+
 async function one(store, q, stop) {
   const base = { name: store.name, site: store.host.replace(/^www\./, ''), see: seeUrl(store, q) };
   const shelf = store.type === 'shopify' && getShelf(store.host);
@@ -185,8 +236,9 @@ async function one(store, q, stop) {
   try {
     stop.throwIfAborted();
     const signal = AbortSignal.any([stop, AbortSignal.timeout(TIMEOUT)]);
+    if (store.whole) return { ...base, ok: true, items: (await Promise.race([pageOf(store), gone(signal)])).filter(x => matches(x.title, q)) };
     const get = async path => {
-      const headers = store.type === 'shopify' ? SHOPIFY : { 'user-agent': UA, accept: 'application/json, text/html' };
+      const headers = store.type === 'shopify' ? SHOPIFY : { 'user-agent': UA, accept: store.type === 'html' && !store.next ? 'text/html' : 'application/json, text/html' };
       const r = await fetch(`https://${store.host}${path}`, { headers, signal });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return r.text();
