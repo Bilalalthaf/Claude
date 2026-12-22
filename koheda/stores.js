@@ -155,7 +155,7 @@ export function picture(src, host) {
   } catch { return ''; }
 }
 
-const seeUrl = (store, q) => `https://${store.host}${(store.see || SEE[store.type] || store.path)(encodeURIComponent(q))}`;
+export const seeUrl = (store, q) => `https://${store.host}${(store.see || SEE[store.type] || store.path)(encodeURIComponent(q))}`;
 
 // Live Shopify searches are counted, so a busy minute does not get every Shopify shop refused.
 // Shops with no kept list may use a few more, because they have nothing else to show.
@@ -220,7 +220,8 @@ const pieces = t => t.toLowerCase().replace(/(\d+(?:\.\d+)?)\s*(gb|tb|mm|cm|mah|
 const variants = (list, i) => { const v = []; while (VARIANT.has(list[++i])) v.push(list[i] === '+' ? 'plus' : list[i]); return v.sort().join(); };
 export function fits(title, model) {
   if (!model) return true;
-  const t = pieces(title), m = pieces(model).filter(x => !/^[/,&|]$/.test(x)), numbered = m.some(x => /^\d/.test(x));
+  const split = x => pieces(x.replace(/pro\s*max/gi, 'pro max'));
+  const t = split(title), m = split(model).filter(x => !/^[/,&|]$/.test(x)), numbered = m.some(x => /^\d/.test(x));
   return m.every((x, i) => (/^\d/.test(x) ? t.some((y, j) => y === x && variants(t, j) === variants(m, i))
     // With a model number, only the word before it counts: "Samsung Galaxy S24" also accepts "S24 case".
     : VARIANT.has(x) || (numbered && !/^\d/.test(m[i + 1] || '')) || t.includes(x)));

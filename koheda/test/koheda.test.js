@@ -2,6 +2,7 @@ import test, { before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { fill, getShelf } from '../catalog.js';
+import { SELLS } from '../sells.js';
 import { PHONES } from '../phones.js';
 import { fits, live, matches, onShelf, parse, picture, plain, searchStores, STORES } from '../stores.js';
 
@@ -24,7 +25,7 @@ before(async () => {
     const [s, j] = plan(body, req.url); res.writeHead(s); res.end(JSON.stringify(j));
   });
   process.env.GEMINI_BASE = await listen(fake);
-  process.env.GEMINI_API_KEY = 'test'; process.env.GEMINI_MODELS = 'one,two'; process.env.TRUST_PROXY = '0';
+  process.env.GEMINI_API_KEY = 'test'; process.env.GEMINI_MODELS = 'one,two'; process.env.TRUST_PROXY = '0'; process.env.PER_MINUTE = '100';
   // Shops never leave this machine during tests.
   globalThis.fetch = (u, o) => String(u).startsWith('http://127.') ? real(u, o) :
     Promise.resolve(shop(new URL(u)) ?? new Response('', { status: 503 }));
@@ -81,15 +82,12 @@ test('Gemini over its limit: typed search still returns shop results', async () 
 test('nothing found: labelled estimate, no offers', async () => {
   shop = () => null;
   plan = (b, u) => u.includes('/one:') ? [404, { error: { message: 'gone' } }] : ({ understand: () => answer(item), ads: () => answer({ offers: [] }, true),
-    estimate: () => answer({ name: 'Kettle', kind: 'product', priceMin: 3000, priceMax: 9000, places: [{ area: 'Pettah', why: 'x' }] }) })[step(b)]();
+    estimate: () => answer({ name: 'Kettle', kind: 'product', priceMin: 3000, priceMax: 9000, shops: ['home appliances', 'made up'], places: [{ area: 'Pettah', why: 'x' }] }) })[step(b)]();
   const d = await (await post({ q: 'kettle' })).json();
-  assert.equal(d.mode, 'estimate'); assert.deepEqual(d.offers, []); assert.equal(d.range.max, 9000); assert.equal(d.sites.length, STORES.length + 1);
-});
-test('bad input is refused, then the rate limit applies', async () => {
-  assert.equal((await post({ q: '' })).status, 400);
-  assert.equal((await post({ image: 'data:text/html;base64,AAAA' })).status, 400);
-  let s; for (let i = 0; i < 6; i++) s = (await post({ q: '' })).status;
-  assert.equal(s, 429);
+  assert.equal(d.mode, 'estimate'); assert.deepEqual(d.offers, []); assert.equal(d.range.max, 9000);
+  assert.equal(d.likely.length, 20); assert.equal(new Set(d.likely.map(s => s.site)).size, 20); assert.equal(d.likely[0].site, 'singersl.com'); assert.ok(d.likely.some(s => s.site === 'daraz.lk')); assert.match(d.likely[0].see, /^https:.*(fan|kettle)/);
+  for (const h of Object.values(SELLS).join(' ').split(' ')) assert.ok(STORES.some(s => s.host === h), h);
+  assert.equal(d.sites.length, STORES.length + 1);
 });
 test('parsing: WooCommerce prices, HTML cards, unsafe links, matching', () => {
   const woo = STORES.find(s => s.host === 'dialcom.lk'), singer = STORES.find(s => s.name === 'Singer');
@@ -138,7 +136,7 @@ test('live Shopify searches stop at the limit for one minute', async () => {
 
 test('a named model must be in the title', () => {
   for (const ok of ['iPhone 16 Tempered Glass', 'Privacy glass for iPhone15/16', 'iPhone16 Screen Protector 9H', 'iPhone 16 Pro / 16 glass']) assert.ok(fits(ok, 'iPhone 16'), ok);
-  for (const no of ['Motorola Moto G85 Tempered Glass', 'iPhone 15 glass 16GB', 'iPhone 16 Pro Max glass', 'iPhone 16e glass', 'Samsung A16 glass']) assert.ok(!fits(no, 'iPhone 16'), no);
+  for (const no of ['Motorola Moto G85 Tempered Glass', 'iPhone 15 glass 16GB', 'iPhone 16 Pro Max glass', 'iPhone 16e glass', 'iPhone 16 ProMax SuperD Glass', 'Samsung A16 glass']) assert.ok(!fits(no, 'iPhone 16'), no);
   assert.ok(fits('Samsung S24 Ultra case', 'S24 Ultra')); assert.ok(!fits('Samsung S24 case', 'S24 Ultra')); assert.ok(!fits('iPhone 16 Pro Max', 'iPhone 16 Pro')); assert.ok(fits('Any fan', '')); assert.ok(fits('Galaxy S24 Ultra cover', 'Samsung S24 Ultra')); assert.ok(!fits('Galaxy S23 Ultra cover', 'Samsung S24 Ultra')); assert.ok(!fits('LG fridge', 'Samsung'));
 });
 test('other models never come back through the broader name', async () => {
@@ -146,4 +144,17 @@ test('other models never come back through the broader name', async () => {
   const before = globalThis.fetch; globalThis.fetch = async () => new Response(shopify(p('Moto G85 Screen Protector'), p('iPhone 16 Screen Protector')));
   const r = await searchStores(['iphone 16 screenguard'], [{ type: 'shopify', name: 'S', host: 's.test' }], () => {}, Promise.resolve(['iphone 16 screenguard', 'screen protector']), Promise.resolve('iPhone 16'));
   globalThis.fetch = before; assert.deepEqual(r[0].items.map(i => i.title), ['iPhone 16 Screen Protector']);
+});
+
+test('nothing found and Gemini over its limit: the 20 shops are still suggested', async () => {
+  shop = () => null; plan = () => quota;
+  const d = await (await post({ q: 'zzz lamp' })).json();
+  assert.equal(d.mode, 'estimate'); assert.equal(d.range, null); assert.equal(d.likely.length, 20);
+});
+
+test('bad input is refused, then the rate limit applies', async () => {
+  assert.equal((await post({ q: '' })).status, 400);
+  assert.equal((await post({ image: 'data:text/html;base64,AAAA' })).status, 400);
+  let s; for (let i = 0; i < 100; i++) s = (await post({ q: '' })).status;
+  assert.equal(s, 429);
 });

@@ -6,7 +6,7 @@ import { STORES, startCatalog } from './stores.js';
 
 try { process.loadEnvFile(fileURLToPath(new URL('.env', import.meta.url))); } catch { /* no .env file */ }
 
-const MAX_BODY = 4_000_000, PER_MINUTE = 8, CACHE_MS = 30 * 60_000;
+const MAX_BODY = 4_000_000, PER_MINUTE = Number(process.env.PER_MINUTE) || 8, CACHE_MS = 30 * 60_000;
 const cache = new Map(), hits = new Map();
 const page = new URL('public/index.html', import.meta.url);
 
