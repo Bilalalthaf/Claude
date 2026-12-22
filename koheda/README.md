@@ -16,10 +16,10 @@ Needs Node 20.6 or newer. Nothing to install. `npm test` runs the tests against 
 
 ## How it works
 
-- `gemini.js` turns the photo or words into search keywords, then looks for offers in this order:
-  1. Google Search through Gemini. Google refuses this on free keys, so it normally applies only with billing turned on. An offer is shown only if its website is among the pages Google returned.
-  2. Current ikman.lk ads, read by Gemini's URL context tool. This works on a free key. Check ikman's terms before running the site publicly.
-- If neither gives a usable price, it shows a price estimate labelled as an estimate, with links to Google Maps, ikman and Daraz.
+- `stores.js` lists 29 shops and searches each one's public product search, one request per shop. To add a Shopify or WooCommerce shop, add one line.
+- `gemini.js` turns the photo or words into search keywords, reads current ikman.lk ads with Gemini's URL context tool, and removes accessories and lookalikes from the results.
+- If Gemini is busy or over its free limit, typed searches still work across the shops. If no site has a match, a price estimate is shown and labelled as one.
+- Not included because they refuse or forbid automated search: Daraz (linked instead), Damro, Wasi, LifeMobile, Takas, RedTech. ikman's robots rules also limit search pages for unnamed bots, so ask ikman, and ideally the shops, before promoting the site.
 - `server.js` keeps the key private, limits each visitor to 8 searches a minute and caches results for 30 minutes.
 - `npm run preview` writes `dist/index.html`, which runs on sample data without a server.
 

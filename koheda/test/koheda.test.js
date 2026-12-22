@@ -1,70 +1,77 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { matches, parse, plain, STORES } from '../stores.js';
 
-let fake, server, base, plan, calls;
+let fake, server, base, plan, calls, shop;
 const listen = s => new Promise(r => s.listen(0, '127.0.0.1', () => r(`http://127.0.0.1:${s.address().port}`)));
-const answer = (json, groundingMetadata) => [200, { candidates: [{ content: { parts: [{ text: '```json\n' + JSON.stringify(json) + '\n```' }] }, groundingMetadata }] }];
-const post = body => fetch(base + '/api/search', { method: 'POST', body: JSON.stringify(body) });
+const answer = (json, urlOk) => [200, { candidates: [{ content: { parts: [{ text: '```json\n' + JSON.stringify(json) + '\n```' }] },
+  urlContextMetadata: urlOk ? { urlMetadata: [{ urlRetrievalStatus: 'URL_RETRIEVAL_STATUS_SUCCESS' }] } : undefined }] }];
+const real = globalThis.fetch;
+const post = body => real(base + '/api/search', { method: 'POST', body: JSON.stringify(body) });
+const step = b => b.tools ? 'ads' : /found \(false/.test(JSON.stringify(b)) ? 'understand' : /Return drop/.test(JSON.stringify(b)) ? 'refine' : 'estimate';
+const quota = [429, { error: { message: 'quota' } }];
+const item = { found: true, query: 'ceiling fan', keywords: ['fan', 'ceiling fan'] };
+const ad = { title: 'Fan 56', price: 'Rs 9,000', location: 'Kandy', url: 'https://ikman.lk/en/ad/fan-56' };
+const shopify = (...p) => JSON.stringify({ resources: { results: { products: p } } });
 
 before(async () => {
   fake = http.createServer(async (req, res) => {
     let b = ''; for await (const c of req) b += c;
-    const body = JSON.parse(b); calls.push({ url: req.url, body });
+    const body = JSON.parse(b); calls.push(step(body));
     const [s, j] = plan(body, req.url); res.writeHead(s); res.end(JSON.stringify(j));
   });
   process.env.GEMINI_BASE = await listen(fake);
-  process.env.GEMINI_API_KEY = 'test'; process.env.GEMINI_MODELS = 'one,two';
+  process.env.GEMINI_API_KEY = 'test'; process.env.GEMINI_MODELS = 'one,two'; process.env.TRUST_PROXY = '0';
+  // Shops never leave this machine during tests.
+  globalThis.fetch = (u, o) => String(u).startsWith('http://127.') ? real(u, o) :
+    Promise.resolve(shop(new URL(u)) ?? new Response('', { status: 503 }));
   ({ server } = await import('../server.js')); base = await listen(server);
 });
-after(() => { fake.close(); server.close(); });
+after(() => { globalThis.fetch = real; fake.close(); server.close(); });
 
-const grounding = { groundingChunks: [{ web: { uri: 'https://example.com/r/1', title: 'ikman.lk' } }] };
-const offer = { title: 'Fan', seller: 'S', priceMin: 'Rs 9,800', priceMax: 0, location: 'Kandy', source: 'www.ikman.lk' };
+const laptop = (...p) => u => u.host === 'laptop.lk' ? new Response(shopify(...p)) : null;
+const fan = { title: 'Box Fan', price: '5000.00', price_min: '5000.00', price_max: '6000.00', url: '/products/box-fan?_pos=1' };
 
-const item = { found: true, query: 'fan', keywords: ['fan', 'ceiling fan'] };
-const tool = b => Object.keys(b.tools?.[0] || {})[0];
-test('photo: identified, searched, and unsourced offers dropped', async () => {
-  calls = [];
-  plan = b => tool(b) ? answer({ name: 'Fan', kind: 'product', offers: [offer, { ...offer, source: 'made-up.lk' }] }, grounding) : answer(item);
-  const d = await (await post({ image: 'data:image/jpeg;base64,AAAA' })).json();
+test('30 different sites are searched', () => assert.equal(new Set([...STORES.map(s => s.host), 'ikman.lk']).size, 30));
+
+test('photo: shops and ads are combined, accessories dropped, every site reported', async () => {
+  calls = []; shop = laptop(fan, { ...fan, title: 'Fan cover', url: '/products/cover' });
+  plan = b => ({ understand: () => answer(item), ads: () => answer({ offers: [ad, ad, { ...ad, title: 'Fan B', url: 'javascript:alert(1)' }] }, true),
+    refine: () => answer({ name: 'Fan', kind: 'product', about: 'x', drop: [2] }) })[step(b)]();
+  const d = await (await post({ image: 'data:image/jpeg;base64,AAAA', area: 'Kandy' })).json();
+  assert.equal(d.mode, 'live');
+  assert.deepEqual(d.offers.map(o => o.title), ['Box Fan', 'Fan 56', 'Fan B']); // shops and ads take turns, "Fan cover" dropped
+  assert.equal(d.offers[2].url, 'https://ikman.lk/en/ads/kandy?query=fan');
+  assert.equal(d.offers[0].url, 'https://laptop.lk/products/box-fan'); assert.equal(d.offers[0].max, 6000);
+  assert.equal(d.sites.length, 30); assert.equal(d.sites.find(s => s.site === 'laptop.lk').found, 1);
+  assert.equal(d.sites.find(s => s.site === 'dialcom.lk').ok, false);
+});
+test('Gemini over its limit: typed search still returns shop results', async () => {
+  shop = laptop(fan); plan = () => quota;
+  const d = await (await post({ q: 'fan' })).json();
   assert.equal(d.mode, 'live'); assert.equal(d.offers.length, 1);
-  assert.equal(d.offers[0].min, 9800); assert.equal(d.offers[0].max, 9800); assert.equal(d.offers[0].url, 'https://example.com/r/1');
-  assert.ok(calls[0].body.contents[0].parts[0].inlineData);
 });
-test('retired first model: second one is used', async () => {
-  calls = [];
-  plan = (b, u) => u.includes('/one:') ? [404, { error: { message: 'gone' } }] : tool(b) ? answer({ name: 'Tap', kind: 'product', offers: [offer] }, grounding) : answer(item);
-  assert.equal((await (await post({ q: 'tap' })).json()).mode, 'live');
-});
-const ad = { title: 'Fan 56', price: 'Rs 9,000', location: 'Kandy', url: 'https://ikman.lk/en/ad/fan-56' };
-test('search refused on free key: reads ikman ads, checks links, drops repeats', async () => {
-  calls = [];
-  plan = b => {
-    if (tool(b) === 'googleSearch') return [429, { error: { message: 'quota' } }];
-    if (tool(b) !== 'urlContext') return answer(item);
-    const r = answer({ name: 'Fan', kind: 'product', offers: [ad, ad, { ...ad, title: 'B', url: 'javascript:alert(1)' }, { title: 'No price' }] });
-    r[1].candidates[0].urlContextMetadata = { urlMetadata: [{ retrievedUrl: 'x', urlRetrievalStatus: 'URL_RETRIEVAL_STATUS_SUCCESS' }] };
-    return r;
-  };
-  const d = await (await post({ q: 'fan', area: 'Nuwara Eliya' })).json();
-  assert.equal(d.mode, 'live'); assert.deepEqual(d.offers.map(o => o.title), ['Fan 56', 'B']);
-  assert.equal(d.offers[0].url, ad.url); assert.equal(d.offers[1].url, 'https://ikman.lk/en/ads/nuwara-eliya?query=fan');
-});
-test('pages could not be read: labelled estimate, no offers', async () => {
-  calls = [];
-  plan = b => tool(b) ? answer({ name: 'Kettle', offers: [ad] }) : /typical price/.test(JSON.stringify(b)) ? answer({ name: 'Kettle', kind: 'product', priceMin: 3000, priceMax: 9000, places: [{ area: 'Pettah', why: 'x' }] }) : answer(item);
+test('nothing found: labelled estimate, no offers', async () => {
+  shop = () => null;
+  plan = (b, u) => u.includes('/one:') ? [404, { error: { message: 'gone' } }] : ({ understand: () => answer(item), ads: () => answer({ offers: [] }, true),
+    estimate: () => answer({ name: 'Kettle', kind: 'product', priceMin: 3000, priceMax: 9000, places: [{ area: 'Pettah', why: 'x' }] }) })[step(b)]();
   const d = await (await post({ q: 'kettle' })).json();
-  assert.equal(d.mode, 'estimate'); assert.deepEqual(d.offers, []); assert.equal(d.range.max, 9000);
-  assert.ok(!calls.some(c => tool(c.body) === 'googleSearch')); // refused earlier, so not asked again
+  assert.equal(d.mode, 'estimate'); assert.deepEqual(d.offers, []); assert.equal(d.range.max, 9000); assert.equal(d.sites.length, 30);
 });
-test('bad input is refused', async () => {
+test('bad input is refused, then the rate limit applies', async () => {
   assert.equal((await post({ q: '' })).status, 400);
   assert.equal((await post({ image: 'data:text/html;base64,AAAA' })).status, 400);
-});
-test('quota used up gives a clear message, then rate limit applies', async () => {
-  plan = () => [429, { error: { message: 'quota' } }];
-  const r = await post({ q: 'lamp' }); assert.equal(r.status, 503); assert.match((await r.json()).error, /free search limit/);
-  let s; for (let i = 0; i < 8; i++) s = (await post({ q: '' })).status;
+  let s; for (let i = 0; i < 6; i++) s = (await post({ q: '' })).status;
   assert.equal(s, 429);
+});
+test('parsing: WooCommerce prices, HTML cards, unsafe links, matching', () => {
+  const woo = STORES.find(s => s.host === 'dialcom.lk'), singer = STORES.find(s => s.name === 'Singer');
+  const p = { name: 'A &amp; B &#8211; Fan', permalink: 'https://dialcom.lk/p/a/', prices: { price: '1890000', currency_code: 'LKR', currency_minor_unit: 2 } };
+  assert.deepEqual(parse(woo, JSON.stringify([p, { ...p, permalink: 'https://evil.example/a' }, { ...p, prices: { ...p.prices, currency_code: 'USD' } }])),
+    [{ title: 'A & B – Fan', min: 18900, max: 18900, url: 'https://dialcom.lk/p/a/' }]);
+  const card = (n, price) => `<h5 class="card-title product__name mb-1"><a href="https://www.singersl.com/product/${n}"> ${n} </a></h5><span class="price" style="x"> ${price}<br>`;
+  assert.deepEqual(parse(singer, '<p>' + card('no-price', 'Call us') + card('fan', 'Rs 7,409')).map(o => [o.title, o.min]), [['fan', 7409]]);
+  assert.ok(matches('Philips Rice-Cookers 1.8L', 'rice cooker')); assert.ok(!matches('ODI Fan Jersey', 'ceiling fan'));
+  assert.equal(plain('<b>x</b>&#99999999;'), 'x');
 });

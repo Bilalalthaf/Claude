@@ -47,7 +47,13 @@ async function search(req, res) {
 
   const key = image ? '' : `${q.toLowerCase()}|${area}`, old = cache.get(key);
   if (old && Date.now() - old.at < CACHE_MS) return send(res, 200, old.data);
-  const item = await understand(q, image);
+  let item;
+  try { item = await understand(q, image); } catch (e) {
+    // Shops can still be searched by the typed words when Gemini is busy or over its limit.
+    if (image) throw e;
+    console.warn('[koheda] using the typed words as they are:', e.message);
+    item = { query: q, keywords: [q] };
+  }
   if (!item) return send(res, 422, { error: image ? 'I could not tell what is in that photo. Try a closer, brighter one, or type the name.' : 'I could not tell what that is. Try a simpler product or service name.' });
   const data = { ...(await find(item, area)), query: item.keywords[0], area, at: new Date().toISOString() };
   if (cache.size >= 500) cache.delete(cache.keys().next().value);
