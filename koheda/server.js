@@ -2,6 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { ALL, find, soft, understand } from './gemini.js';
+import { STORES } from './stores.js';
 
 try { process.loadEnvFile(fileURLToPath(new URL('.env', import.meta.url))); } catch { /* no .env file */ }
 
@@ -68,7 +69,7 @@ export const server = http.createServer(async (req, res) => {
   try {
     const path = req.url.split('?')[0];
     if (req.method === 'POST' && path === '/api/search') return await search(req, res);
-    if (req.method === 'GET' && path === '/') return send(res, 200, await readFile(page), 'text/html; charset=utf-8');
+    if (req.method === 'GET' && path === '/') return send(res, 200, (await readFile(page, 'utf8')).replaceAll('{{SITES}}', STORES.length + 1), 'text/html; charset=utf-8');
     send(res, 404, { error: 'Not found' });
   } catch (e) {
     if (e.http) return send(res, e.http, { error: e.message });

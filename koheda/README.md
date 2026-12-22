@@ -16,10 +16,11 @@ Needs Node 20.6 or newer. Nothing to install. `npm test` runs the tests against 
 
 ## How it works
 
-- `stores.js` lists 26 shops and searches each one's public product search, one request per shop. To add a Shopify or WooCommerce shop, add one line.
+- `stores.js` lists 99 shops (ikman makes 100 sites) and searches each one's public product search, 34 at a time, one request per shop. The page takes its site count from this list. To add a Shopify or WooCommerce shop, add one line.
+- Each result shows the shop's own picture, loaded straight from the shop. If a picture is missing or will not load, a plain placeholder shows instead.
 - `gemini.js` turns the photo or words into search keywords, reads current ikman.lk ads with Gemini's URL context tool, and removes accessories and lookalikes from the results.
 - If Gemini is busy or over its free limit, typed searches still work across the shops. If no site has a match, a price estimate is shown and labelled as one.
-- Not included because they refuse or forbid automated search: Daraz (linked instead), Damro, Wasi, Celltronics, Doctor Mobile, Genius Mobile, Onlinekade, Arpico Furniture, LifeMobile, Takas, RedTech. ikman's robots rules also limit search pages for unnamed bots, so ask ikman, and ideally the shops, before promoting the site.
+- Not included because they refuse or forbid automated search: Daraz (linked instead), Damro, Wasi, Celltronics, Doctor Mobile, Genius Mobile, Onlinekade, Arpico Furniture, LifeMobile, Takas, RedTech, Dinapala, Supplement Vault, ORION XO, Katha, Kiddoz, Kids Market, Direct Dealz, Shantha Motors, Orion Beauty. Bijoux, WiFiCamera, PC.LK and Bookshop.lk do not publish prices in their search. ikman's robots rules also limit search pages for unnamed bots, so ask ikman, and ideally the shops, before promoting the site.
 - `server.js` keeps the key private, limits each visitor to 8 searches a minute and caches results for 30 minutes.
 - `npm run preview` writes `dist/index.html`, which runs on sample data without a server.
 

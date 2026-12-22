@@ -1,4 +1,4 @@
-import { searchStores } from './stores.js';
+import { adPicture, searchStores } from './stores.js';
 
 // Talks to the Gemini API. The key stays on the server.
 const BASE = process.env.GEMINI_BASE || 'https://generativelanguage.googleapis.com/v1beta';
@@ -139,7 +139,8 @@ Reply with only this JSON:
 {"offers":[{"title":"","seller":"","price":0,"unit":"empty unless the ad states one","condition":"new, used or empty","location":"","url":""}]}` }] }],
     tools: [{ urlContext: {} }],
   }, r => { if (!pagesRead(r)) throw new GeminiError(502, 'the pages could not be read'); });
-  return cleanAds(parseJson(text).offers, urls);
+  const list = cleanAds(parseJson(text).offers, urls);
+  return Promise.all(list.map(async o => ({ ...o, image: o.url.includes('/en/ad/') ? await adPicture(o.url) : '' })));
 }
 
 // Nearest ads first. If nothing came back, one lighter try over the whole country.
@@ -189,7 +190,7 @@ export async function find(item, area) {
     name: 'ikman', site: 'ikman.lk', ok: classified !== null, items: classified || [],
     see: `https://ikman.lk/en/ads/${place}?query=${encodeURIComponent(item.keywords[0])}`,
   }];
-  const all = mix(sites.map(s => s.items)).slice(0, 120);
+  const all = mix(sites.map(s => s.items)).slice(0, 160);
   if (!all.length) return { ...(await estimate(item.query, area)), sites: count(sites, []) };
   const r = await soft(refine(item.query, all), 12_000, { name: item.query, kind: 'product', about: '', offers: all });
   if (!r.offers.length) return { ...(await estimate(item.query, area)), sites: count(sites, []) };
