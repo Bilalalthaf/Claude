@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { find, identify } from './gemini.js';
+import { ALL, find, understand } from './gemini.js';
 
 try { process.loadEnvFile(fileURLToPath(new URL('.env', import.meta.url))); } catch { /* no .env file */ }
 
@@ -34,21 +34,24 @@ async function search(req, res) {
   if (!process.env.GEMINI_API_KEY) return send(res, 503, { error: 'Search is not set up yet. Add GEMINI_API_KEY to the .env file and restart the server.' });
 
   const b = await readJson(req);
-  let q = typeof b.q === 'string' ? b.q.trim().slice(0, 200) : '';
-  const area = (typeof b.area === 'string' && b.area.trim().slice(0, 40)) || 'All of Sri Lanka';
+  const q = typeof b.q === 'string' ? b.q.trim().slice(0, 200) : '';
+  const area = (typeof b.area === 'string' && b.area.trim().slice(0, 40)) || ALL;
+  if (!/^[A-Za-z ]+$/.test(area)) return send(res, 400, { error: 'Pick a district from the list.' });
+  let image;
   if (b.image) {
     const m = typeof b.image === 'string' && /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(b.image);
     if (!m) return send(res, 400, { error: 'Please use a JPG, PNG or WebP photo.' });
-    q = await identify({ mime: m[1], data: m[2] }, q);
-    if (!q) return send(res, 422, { error: 'I could not tell what is in that photo. Try a closer, brighter one, or type the name.' });
+    image = { mime: m[1], data: m[2] };
   }
-  if (q.length < 2) return send(res, 400, { error: 'Type a name or add a photo.' });
+  if (!image && q.length < 2) return send(res, 400, { error: 'Type a name or add a photo.' });
 
-  const key = `${q.toLowerCase()}|${area}`, old = cache.get(key);
+  const key = image ? '' : `${q.toLowerCase()}|${area}`, old = cache.get(key);
   if (old && Date.now() - old.at < CACHE_MS) return send(res, 200, old.data);
-  const data = { ...(await find(q, area)), query: q, area, at: new Date().toISOString() };
+  const item = await understand(q, image);
+  if (!item) return send(res, 422, { error: image ? 'I could not tell what is in that photo. Try a closer, brighter one, or type the name.' : 'I could not tell what that is. Try a simpler product or service name.' });
+  const data = { ...(await find(item, area)), query: item.keywords[0], area, at: new Date().toISOString() };
   if (cache.size >= 500) cache.delete(cache.keys().next().value);
-  cache.set(key, { at: Date.now(), data });
+  if (key && data.mode === 'live') cache.set(key, { at: Date.now(), data });
   send(res, 200, data);
 }
 

@@ -22,25 +22,41 @@ after(() => { fake.close(); server.close(); });
 const grounding = { groundingChunks: [{ web: { uri: 'https://example.com/r/1', title: 'ikman.lk' } }] };
 const offer = { title: 'Fan', seller: 'S', priceMin: 'Rs 9,800', priceMax: 0, location: 'Kandy', source: 'www.ikman.lk' };
 
+const item = { found: true, query: 'fan', keywords: ['fan', 'ceiling fan'] };
+const tool = b => Object.keys(b.tools?.[0] || {})[0];
 test('photo: identified, searched, and unsourced offers dropped', async () => {
   calls = [];
-  plan = b => b.tools ? answer({ name: 'Fan', kind: 'product', offers: [offer, { ...offer, source: 'made-up.lk' }] }, grounding) : answer({ found: true, query: 'fan' });
+  plan = b => tool(b) ? answer({ name: 'Fan', kind: 'product', offers: [offer, { ...offer, source: 'made-up.lk' }] }, grounding) : answer(item);
   const d = await (await post({ image: 'data:image/jpeg;base64,AAAA' })).json();
   assert.equal(d.mode, 'live'); assert.equal(d.offers.length, 1);
   assert.equal(d.offers[0].min, 9800); assert.equal(d.offers[0].max, 9800); assert.equal(d.offers[0].url, 'https://example.com/r/1');
   assert.ok(calls[0].body.contents[0].parts[0].inlineData);
 });
-test('search refused on free tier: falls back to a labelled estimate', async () => {
-  calls = [];
-  plan = b => b.tools ? [429, { error: { message: 'quota' } }] : answer({ name: 'Kettle', kind: 'product', priceMin: 3000, priceMax: 9000, places: [{ area: 'Pettah', why: 'x' }] });
-  const d = await (await post({ q: 'kettle' })).json();
-  assert.equal(d.mode, 'estimate'); assert.deepEqual(d.offers, []); assert.equal(d.range.max, 9000);
-  assert.equal(calls.length, 3); // both models tried live, then the estimate
-});
 test('retired first model: second one is used', async () => {
   calls = [];
-  plan = (b, u) => u.includes('/one:') ? [404, { error: { message: 'gone' } }] : answer({ name: 'Tap', kind: 'product', offers: [offer] }, grounding);
+  plan = (b, u) => u.includes('/one:') ? [404, { error: { message: 'gone' } }] : tool(b) ? answer({ name: 'Tap', kind: 'product', offers: [offer] }, grounding) : answer(item);
   assert.equal((await (await post({ q: 'tap' })).json()).mode, 'live');
+});
+const ad = { title: 'Fan 56', price: 'Rs 9,000', location: 'Kandy', url: 'https://ikman.lk/en/ad/fan-56' };
+test('search refused on free key: reads ikman ads, checks links, drops repeats', async () => {
+  calls = [];
+  plan = b => {
+    if (tool(b) === 'googleSearch') return [429, { error: { message: 'quota' } }];
+    if (tool(b) !== 'urlContext') return answer(item);
+    const r = answer({ name: 'Fan', kind: 'product', offers: [ad, ad, { ...ad, title: 'B', url: 'javascript:alert(1)' }, { title: 'No price' }] });
+    r[1].candidates[0].urlContextMetadata = { urlMetadata: [{ retrievedUrl: 'x', urlRetrievalStatus: 'URL_RETRIEVAL_STATUS_SUCCESS' }] };
+    return r;
+  };
+  const d = await (await post({ q: 'fan', area: 'Nuwara Eliya' })).json();
+  assert.equal(d.mode, 'live'); assert.deepEqual(d.offers.map(o => o.title), ['Fan 56', 'B']);
+  assert.equal(d.offers[0].url, ad.url); assert.equal(d.offers[1].url, 'https://ikman.lk/en/ads/nuwara-eliya?query=fan');
+});
+test('pages could not be read: labelled estimate, no offers', async () => {
+  calls = [];
+  plan = b => tool(b) ? answer({ name: 'Kettle', offers: [ad] }) : /typical price/.test(JSON.stringify(b)) ? answer({ name: 'Kettle', kind: 'product', priceMin: 3000, priceMax: 9000, places: [{ area: 'Pettah', why: 'x' }] }) : answer(item);
+  const d = await (await post({ q: 'kettle' })).json();
+  assert.equal(d.mode, 'estimate'); assert.deepEqual(d.offers, []); assert.equal(d.range.max, 9000);
+  assert.ok(!calls.some(c => tool(c.body) === 'googleSearch')); // refused earlier, so not asked again
 });
 test('bad input is refused', async () => {
   assert.equal((await post({ q: '' })).status, 400);
