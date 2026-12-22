@@ -1,7 +1,9 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { matches, parse, picture, plain, STORES } from '../stores.js';
+import { fill, getShelf } from '../catalog.js';
+import { PHONES } from '../phones.js';
+import { matches, onShelf, parse, picture, plain, STORES } from '../stores.js';
 
 let fake, server, base, plan, calls, shop;
 const listen = s => new Promise(r => s.listen(0, '127.0.0.1', () => r(`http://127.0.0.1:${s.address().port}`)));
@@ -57,6 +59,19 @@ test('photo: shops and ads are combined, accessories dropped, every site reporte
   assert.equal(d.sites.length, STORES.length + 1); assert.equal(d.sites.find(s => s.site === 'laptop.lk').found, 1);
   assert.equal(d.sites.find(s => s.site === 'dialcom.lk').ok, false);
 });
+test('streaming: shops arrive one by one, the last message is the full sorted answer', async () => {
+  shop = u => ({ 'laptop.lk': new Response(shopify(fan)), 'petmart.lk': new Response(shopify({ ...fan, title: 'Pet Fan', price_min: '700', url: '/products/pet-fan' })) })[u.host] || adPage(u);
+  plan = b => ({ understand: () => answer(item), ads: () => answer({ offers: [ad] }, true), refine: () => answer({ name: 'Fan', kind: 'product', about: '', drop: [] }) })[step(b)]();
+  const r = await post({ q: 'box fan', stream: true });
+  assert.match(r.headers.get('content-type'), /ndjson/);
+  const m = (await r.text()).trim().split('\n').map(l => JSON.parse(l)), found = m.filter(x => x.type === 'found');
+  assert.equal(m[0].type, 'start'); assert.equal(m[0].total, STORES.length + 1);
+  assert.equal(Math.max(...found.map(x => x.done)), STORES.length + 1);
+  assert.equal(found.flatMap(x => x.offers).find(o => o.site === 'laptop.lk').phone, '0773277277');
+  assert.equal(m.at(-1).type, 'done');
+  const prices = m.at(-1).data.offers.map(o => o.min); assert.ok(prices.length >= 2); assert.deepEqual(prices, [...prices].sort((a, b) => a - b));
+  for (const [host, n] of Object.entries(PHONES)) { assert.ok(STORES.some(s => s.host === host), host); assert.match(n, /^0[1-9]\d{8}$/); }
+});
 test('Gemini over its limit: typed search still returns shop results', async () => {
   shop = laptop(fan); plan = () => quota;
   const d = await (await post({ q: 'fan' })).json();
@@ -94,7 +109,20 @@ test('parsing: BetaBuy, Cookie Monster, sale prices on WooCommerce pages, pictur
   assert.deepEqual(parse(by('Cookie Monster'), JSON.stringify({ menu })),
     [{ title: 'Nutella Cookie', min: 500, max: 900, url: 'https://www.cookiemonster.lk/cookies-sri-lanka#g80', image: 'https://www.cookiemonster.lk/img/c.jpg' }]);
   const amount = n => `<span class="woocommerce-Price-currencySymbol">Rs</span>${n}</bdi>`;
-  const page = `<li class="product type-product"><a href="https://techzone.lk/product/m/"><h2 class="woocommerce-loop-product__title">Mouse</h2><img width="3" src="/m.png"></a><span class="price"><del>${amount('17,500')}</del><ins>${amount('11,500.00')}</ins></span></li>`;
-  assert.deepEqual(parse(by('Tech Zone'), page).map(o => [o.title, o.min, o.image]), [['Mouse', 11500, 'https://techzone.lk/m.png']]);
+  const page = `<li class="product type-product"><a href="https://smartwatches.lk/product/m/"><h2 class="woocommerce-loop-product__title">Mouse</h2><img width="3" src="/m.png"></a><span class="price"><del>${amount('17,500')}</del><ins>${amount('11,500.00')}</ins></span></li>`;
+  assert.deepEqual(parse(by('Smartwatches.lk'), page).map(o => [o.title, o.min, o.image]), [['Mouse', 11500, 'https://smartwatches.lk/m.png']]);
   assert.equal(picture('javascript:alert(1)', 'x.lk'), ''); assert.equal(picture('http://x.lk/a.jpg', 'x.lk'), '');
+});
+
+test('kept Shopify lists: paging, sold-out items, slowing down when asked', async () => {
+  const before = globalThis.fetch; let n = 0;
+  const p = (title, available, product_type = '') => ({ title, handle: title.toLowerCase().replace(/ /g, '-'), product_type, variants: [{ price: '900.00', available }, { price: '1200.00', available }], images: [{ src: 'https://cdn.shopify.com/x.jpg?v=1' }] });
+  globalThis.fetch = async u => (++n === 1 ? new Response('', { status: 429, headers: { 'retry-after': '0.01' } })
+    : Response.json({ products: new URL(u).searchParams.get('page') === '1' ? [p('Fan Cover', true), p('Table Fan', true, 'Fans'), p('Old Fan', false), ...Array(247).fill(p('Mug', true))] : [p('Wall Fan', true)] }));
+  const keep = setInterval(() => {}, 50);
+  await fill(['shelf.test'], {}, 0); clearInterval(keep); globalThis.fetch = before;
+  const shelf = getShelf('shelf.test');
+  assert.equal(shelf.whole, true);
+  assert.deepEqual(onShelf(shelf.rows, 'fan').map(r => r.title), ['Table Fan', 'Fan Cover', 'Wall Fan']);
+  assert.deepEqual(onShelf(shelf.rows, 'table fan'), [{ title: 'Table Fan', min: 900, max: 1200, url: 'https://shelf.test/products/table-fan', image: 'https://cdn.shopify.com/x.jpg?v=1&width=240' }]);
 });

@@ -1,4 +1,4 @@
-import { adPicture, searchStores } from './stores.js';
+import { adPicture, searchStores, STORES } from './stores.js';
 
 // Talks to the Gemini API. The key stays on the server.
 const BASE = process.env.GEMINI_BASE || 'https://generativelanguage.googleapis.com/v1beta';
@@ -55,6 +55,9 @@ const price = v => {
 };
 const unitOf = v => (/^(rs|lkr|rupees?|n\/a|none|empty|unknown|not (?:stated|listed|given|shown|available|specified)|sri lankan rupees?)\.?$/i.test(str(v, 30)) ? '' : str(v, 30));
 
+// A short English name can be searched as typed, without waiting for Gemini.
+export const ownWords = text => (/^[\x20-\x7e]{2,40}$/.test(text) && text.trim().split(/\s+/).length <= 4 ? [text.trim()] : []);
+
 // Turn a photo or free text (any language) into an English name and marketplace keywords.
 export async function understand(text, image) {
   const { text: out } = await generate({
@@ -74,7 +77,7 @@ Return found (false if there is no clear product or service), query (short clear
   const j = parseJson(out), query = str(j.query, 120);
   if (!j.found || !query) return null;
   // The shopper's own English words come first; Gemini's wording is the backup.
-  const own = !image && /^[\x20-\x7e]{2,40}$/.test(text) && text.trim().split(/\s+/).length <= 4 ? [text.trim()] : [];
+  const own = image ? [] : ownWords(text);
   const keywords = [...own, ...(Array.isArray(j.keywords) ? j.keywords : []).map(k => str(k, 50))].filter(Boolean)
     .filter((k, i, l) => l.findIndex(x => x.toLowerCase() === k.toLowerCase()) === i).slice(0, 2);
   return { query, keywords: keywords.length ? keywords : [query] };
@@ -180,16 +183,29 @@ export const soft = (promise, ms, fallback) => Promise.race([
   new Promise(r => setTimeout(r, ms, fallback).unref()),
 ]);
 
-export async function find(item, area) {
-  const place = area === ALL ? 'sri-lanka' : area.toLowerCase().replace(/ /g, '-');
+// `asked` is Gemini's reading of the search. `emit` sends progress: each shop's results as soon as it answers.
+// Returns null if neither Gemini nor any shop knew the item.
+export async function find({ text, own }, asked, area, emit = () => {}) {
+  const total = STORES.length + 1, first = own.length ? { query: text, keywords: own } : await asked;
+  if (!first) return null;
+  let done = 0;
+  const told = asked.then(i => i || first);
+  emit({ type: 'start', name: first.query, total });
+  const send = (r, retry) => emit({ type: 'found', done: retry ? done : ++done, total, offers: r.items });
   const [shops, classified] = await Promise.all([
-    searchStores(item.keywords),
-    soft(classifieds(item, area), 20_000, null),
+    searchStores(first.keywords, STORES, send, told.then(i => i.keywords)),
+    told.then(item => soft(classifieds(item, area), 20_000, null)).then(items => { send({ items: items || [] }); return items; }),
   ]);
+  const item = await told, place = area === ALL ? 'sri-lanka' : area.toLowerCase().replace(/ /g, '-');
   const sites = [...shops, {
     name: 'ikman', site: 'ikman.lk', ok: classified !== null, items: classified || [],
     see: `https://ikman.lk/en/ads/${place}?query=${encodeURIComponent(item.keywords[0])}`,
   }];
+  if (!(await asked) && !sites.some(s => s.items.length)) return null;
+  return { ...(await finish(item, area, sites)), query: item.keywords[0] };
+}
+
+async function finish(item, area, sites) {
   const all = mix(sites.map(s => s.items)).slice(0, 160);
   if (!all.length) return { ...(await estimate(item.query, area)), sites: count(sites, []) };
   const r = await soft(refine(item.query, all), 12_000, { name: item.query, kind: 'product', about: '', offers: all });

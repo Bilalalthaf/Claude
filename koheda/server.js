@@ -1,8 +1,8 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { ALL, find, soft, understand } from './gemini.js';
-import { STORES } from './stores.js';
+import { ALL, find, ownWords, soft, understand } from './gemini.js';
+import { STORES, startCatalog } from './stores.js';
 
 try { process.loadEnvFile(fileURLToPath(new URL('.env', import.meta.url))); } catch { /* no .env file */ }
 
@@ -13,7 +13,7 @@ const page = new URL('public/index.html', import.meta.url);
 setInterval(() => hits.clear(), 60_000).unref();
 
 const send = (res, status, body, type = 'application/json; charset=utf-8') => {
-  res.writeHead(status, { 'content-type': type, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' });
+  res.writeHead(status, { 'content-type': type, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'cache-control': 'no-cache' });
   res.end(type.startsWith('application/json') ? JSON.stringify(body) : body);
 };
 
@@ -46,23 +46,34 @@ async function search(req, res) {
   }
   if (!image && q.length < 2) return send(res, 400, { error: 'Type a name or add a photo.' });
 
+  // With stream: true the answer is one JSON message per line, so the page can show results as they arrive.
+  let open = false;
+  const emit = m => {
+    if (!b.stream) return;
+    if (!open) res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store, no-transform', 'x-accel-buffering': 'no' });
+    open = true;
+    if (!res.destroyed) res.write(JSON.stringify(m) + '\n');
+  };
+  const finish = data => { if (!b.stream) return send(res, 200, data); emit({ type: 'done', data }); res.end(); };
+  const unknown = image ? 'I could not tell what is in that photo. Try a closer, brighter one, or type the name.' : 'I could not tell what that is. Try a simpler product or service name.';
+
   const key = image ? '' : `${q.toLowerCase()}|${area}`, old = cache.get(key);
-  if (old && Date.now() - old.at < CACHE_MS) return send(res, 200, old.data);
-  let item;
+  if (old && Date.now() - old.at < CACHE_MS) return finish(old.data);
   try {
-    // Do not keep a typed search waiting on a slow Gemini.
-    item = image ? await understand(q, image) : await soft(understand(q), 8_000, { query: q, keywords: [q] });
+    // Shops can still be searched by the typed words when Gemini is slow, busy or over its limit.
+    const asked = image ? understand(q, image) : soft(understand(q), 8_000, { query: q, keywords: [q] });
+    const found = await find({ text: q, own: image ? [] : ownWords(q) }, asked, area, emit);
+    if (!found) throw Object.assign(new Error(unknown), { http: 422 });
+    const data = { ...found, area, at: new Date().toISOString() };
+    if (cache.size >= 500) cache.delete(cache.keys().next().value);
+    if (key && data.mode === 'live') cache.set(key, { at: Date.now(), data });
+    finish(data);
   } catch (e) {
-    // Shops can still be searched by the typed words when Gemini is busy or over its limit.
-    if (image) throw e;
-    console.warn('[koheda] using the typed words as they are:', e.message);
-    item = { query: q, keywords: [q] };
+    if (!open) throw e;
+    if (!e.http) console.error('[koheda]', e.message);
+    emit({ type: 'error', error: e.http ? e.message : 'The search did not finish. Please try again.' });
+    res.end();
   }
-  if (!item) return send(res, 422, { error: image ? 'I could not tell what is in that photo. Try a closer, brighter one, or type the name.' : 'I could not tell what that is. Try a simpler product or service name.' });
-  const data = { ...(await find(item, area)), query: item.keywords[0], area, at: new Date().toISOString() };
-  if (cache.size >= 500) cache.delete(cache.keys().next().value);
-  if (key && data.mode === 'live') cache.set(key, { at: Date.now(), data });
-  send(res, 200, data);
 }
 
 export const server = http.createServer(async (req, res) => {
@@ -81,5 +92,6 @@ export const server = http.createServer(async (req, res) => {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = process.env.PORT || 3000;
+  startCatalog();
   server.listen(port, () => console.log(`Koheda is running at http://localhost:${port}`));
 }

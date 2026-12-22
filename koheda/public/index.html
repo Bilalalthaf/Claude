@@ -47,7 +47,7 @@ ul{list-style:none;margin:0;padding:0}
 #list li{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.1fr) auto auto;gap:6px 24px;align-items:center;padding:16px 0;border-top:2px solid var(--line)}
 #list b{display:block;font-size:17px}#list b a{text-decoration:none}#list b a:hover{text-decoration:underline}.u{color:var(--go);text-underline-offset:3px}.item{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#list small{font-size:14px;display:block}.p{font:800 27px/1 "Stick No Bills",Figtree,sans-serif;text-align:right}.p small{font:400 14px Figtree,sans-serif}
 .best{display:inline-block;background:var(--go);color:var(--goink);border-radius:6px;padding:1px 8px;font-size:13px;font-weight:700}
-.act{display:flex;gap:8px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--go);font-weight:700;text-decoration:none;color:var(--go)}
+.act{display:flex;gap:8px;justify-content:flex-end}.call{gap:7px}#list small .u{display:inline-block;padding:2px 0}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--go);font-weight:700;text-decoration:none;color:var(--go)}
 .btn.full{background:var(--go);color:var(--goink)}
 .more{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:28px}.more p{flex-basis:100%;font-weight:600}
 .sites{margin-top:36px}.sites p{margin:6px 0 14px}.sites ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 24px}.sites a{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;border-top:1px solid var(--line);text-decoration:none}.sites a:hover b{text-decoration:underline}.sites .hit span{background:var(--go);color:var(--goink);border-radius:6px;padding:1px 9px;font-weight:700}.sites span{font-size:14px}#moreb{margin-top:14px;background:none}
@@ -100,8 +100,8 @@ footer{background:#fffaf0;font-size:15px}footer p{max-width:75ch}footer p+p{marg
 <path fill="#3d92d6" d="M762 368q4-28 28-28t26 24z"/><g fill="#5a3947"><circle cx="654" cy="370" r="19"/><circle cx="790" cy="372" r="17"/></g><g fill="#d8d2c8"><circle cx="654" cy="370" r="8"/><circle cx="790" cy="372" r="7"/></g></g>
 </svg>
 </div>
-<main class="band" id="out" aria-live="polite"><div class="in">
-<div id="wait" hidden><i></i><span></span></div>
+<main class="band" id="out"><div class="in">
+<div id="wait" role="status" hidden><i></i><span></span></div>
 <div id="msg" hidden class="note"></div>
 <section id="res" hidden></section>
 <div id="empty"><h2>What are you looking for?</h2><p style="margin-top:10px">Your price range, sellers and locations will show here.</p></div>
@@ -174,7 +174,31 @@ function list(){
   const c=$('cond')?.value,w=$('site')?.value,r=range(cur);let a=cur.offers.filter(o=>(!c||(c==='used')===/used/i.test(o.condition))&&(!w||o.site===w));
   a=[...a].sort((x,y)=>x.min-y.min||x.max-y.max);
   $('moreb').hidden=a.length<=lim;$('moreb').textContent=`Show more (${a.length-lim})`;
-  $('list').innerHTML=a.slice(0,lim).map(o=>`<li class="o">${pic(o)}<div class="w"><b>${o.url?`<a target="_blank" rel="noopener noreferrer" href="${esc(o.url)}">${esc(o.title)}</a>`:esc(o.title)}</b><small>${o.seller?esc(o.seller)+(/used/i.test(o.condition)?' (used)':''):/used/i.test(o.condition)?'Used':''}</small>${o.home?`<small>Shop website: <a class="u" target="_blank" rel="noopener noreferrer" href="${esc(o.home)}">${esc(o.site)}</a></small><small class="item">${o.url.includes('?query=')?'Find it in these ads':'Item link'}: <a class="u" target="_blank" rel="noopener noreferrer" href="${esc(o.url)}">${esc(o.url.replace(/^https:\/\/(www\.)?/,''))}</a></small>`:''}</div><div>${o.location?esc(o.location):o.site==='ikman.lk'?'Location not listed':'Online shop'}</div><div class="p">${o.min===r.min&&o.unit===r.unit&&cur.offers.length>1?'<small><span class="best">Lowest</span></small>':''}${rs(o.min)}${o.max>o.min?' – '+o.max.toLocaleString('en-LK'):''}${o.unit?`<small>${esc(o.unit)}</small>`:''}</div><div class="act">${o.url?link(o.url,o.url.includes('?query=')?'See ads':'See item','full'):''}${link(maps(preview?`${cur.name} ${o.location}`:[o.seller||cur.name,o.location||(cur.area!==areas[0]&&cur.area),'Sri Lanka'].filter(Boolean).join(' ')),o.location||preview?'Map':'Find branch')}</div></li>`).join('');
+  $('list').innerHTML=a.slice(0,lim).map(o=>row(o,r)).join('');
+}
+const spaced=p=>p.replace(/^(\d{3})(\d{3})(\d{4})$/,'$1 $2 $3'),tel=p=>'tel:+94'+p.replace(/^0/,'');
+function row(o,r){
+  const out=(u,t)=>`<a class="u" target="_blank" rel="noopener noreferrer" href="${esc(u)}">${esc(t)}</a>`,ads=o.url?.includes('?query='),used=/used/i.test(o.condition);
+  const place=maps(preview?`${cur.name} ${o.location}`:[o.seller||cur.name,o.location||(cur.area!==areas[0]&&cur.area),'Sri Lanka'].filter(Boolean).join(' '));
+  return`<li class="o">${pic(o)}<div class="w"><b>${o.url?`<a target="_blank" rel="noopener noreferrer" href="${esc(o.url)}">${esc(o.title)}</a>`:esc(o.title)}</b><small>${o.seller?esc(o.seller)+(used?' (used)':''):used?'Used':''}</small>${o.home?`<small>Shop website: ${out(o.home,o.site)}</small><small class="item">${ads?'Find it in these ads':'Item link'}: ${out(o.url,o.url.replace(/^https:\/\/(www\.)?/,''))}</small>`:''}</div>`+
+  `<div>${o.location?esc(o.location):o.site==='ikman.lk'?'Location not listed':'Online shop'}${preview?'':`<small>${o.phone?`Phone: <a class="u" href="${tel(o.phone)}">${spaced(o.phone)}</a>`:o.site==='ikman.lk'?'Phone: see the ad':'Phone not listed'}</small>`}<small>${out(place,o.location||preview?'Open map':'Find a branch')}</small></div>`+
+  `<div class="p">${r&&o.min===r.min&&o.unit===r.unit&&cur.offers.length>1?'<small><span class="best">Lowest</span></small>':''}${rs(o.min)}${o.max>o.min?' – '+o.max.toLocaleString('en-LK'):''}${o.unit?`<small>${esc(o.unit)}</small>`:''}</div>`+
+  `<div class="act">${o.phone?`<a class="btn call" href="${tel(o.phone)}" aria-label="Call ${esc(o.seller)} on ${spaced(o.phone)}">${ring}Call</a>`:''}${o.url?link(o.url,ads?'See ads':'See item','full'):''}</div></li>`;
+}
+const ring='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>';
+// While shops are still answering, each new result is added to the end of the list. The full, sorted list replaces it at the end.
+function begin(name,area){
+  cur={mode:'live',name,area,offers:[]};
+  $('res').innerHTML=`<div class="tools" style="margin-top:22px"><h3>${esc(name)}</h3><span>Sorted by price when the search ends</span></div><ul id="list"></ul>`;$('res').hidden=false;
+}
+function add(m){
+  cur.offers.push(...m.offers);const n=cur.offers.length;
+  $('wait').querySelector('span').textContent=`${m.done} of ${m.total} sites answered, ${n} result${n===1?'':'s'} so far…`;
+  $('list').insertAdjacentHTML('beforeend',m.offers.map(o=>row(o)).join(''));
+}
+async function lines(r,on){
+  const read=r.body.getReader(),text=new TextDecoder();let buf='';
+  for(;;){const{done,value}=await read.read();buf+=done?'':text.decode(value,{stream:true});const a=buf.split('\n');buf=a.pop();for(const l of a)if(l)on(JSON.parse(l));if(done)return}
 }
 async function go(){
   const q=$('q').value.trim(),area=$('area').value,me=++run,had=photo;$('msg').hidden=true;
@@ -188,8 +212,11 @@ async function go(){
   $('res').hidden=$('empty').hidden=true;$('wait').hidden=false;$('go').disabled=true;
   $('wait').querySelector('span').textContent=had?'Looking at your photo, then searching {{SITES}} sites…':'Searching {{SITES}} Sri Lankan sites…';$('out').scrollIntoView({behavior:'smooth'});
   try{
-    const r=await fetch('api/search',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q,area,image:had||undefined})});
-    const d=await r.json().catch(()=>({}));if(me!==run)return;if(!r.ok)throw Error(d.error||'The search did not work. Please try again.');
+    const r=await fetch('api/search',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q,area,image:had||undefined,stream:true})});
+    if(!r.ok){const d=await r.json().catch(()=>({}));if(me!==run)return;throw Error(d.error||'The search did not work. Please try again.')}
+    let d,bad;
+    await lines(r,m=>{if(me!==run)return;if(m.type==='start')begin(m.name,area);else if(m.type==='found')add(m);else if(m.type==='done')d=m.data;else bad=m.error});
+    if(me!==run)return;if(!d)throw Error(bad||'The search stopped early. Please try again.');
     show(d);store.set('koheda-recent',[d.name,...store.get('koheda-recent',[]).filter(x=>x!==d.name)].slice(0,3));chips();
   }catch(e){if(me===run)say(e instanceof TypeError?'No connection. Check your internet and try again.':e.message)}
   finally{if(me===run){$('wait').hidden=true;$('go').disabled=false}}

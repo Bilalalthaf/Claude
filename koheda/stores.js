@@ -1,4 +1,7 @@
 // Searches Sri Lankan shops through their own public product search, one request per shop.
+import { getShelf, keepFilled } from './catalog.js';
+import { PHONES } from './phones.js';
+
 const UA = 'KohedaBot/1.0 (+https://koheda.onrender.com)';
 const TIMEOUT = 9_000, PER_STORE = 6;
 // Shops asked at the same time, and when to stop waiting for the slow ones.
@@ -49,23 +52,28 @@ export const STORES = [
   s('shopify', 'Fashion Market', 'fashionmarket.lk'), s('shopify', 'Who We Are', 'whoweare.lk'), s('shopify', 'Mongo', 'mongo.lk'),
   s('shopify', 'Perfect Deals', 'perfect.lk'), s('shopify', 'Mirror Mirror', 'www.mirrormirror.lk'), s('shopify', 'ONEi', 'onei.lk'),
   s('shopify', 'Baby Bear', 'babybear.lk'), s('shopify', 'The Patchee', 'thepatchee.lk'), s('shopify', 'The Concept Store', 'agc.lk'),
-  s('shopify', 'Thirteen31', 'www.thirteen31.com'), s('shopify', 'Bamagate', 'www.bamagate.com'),
+  s('shopify', 'Thirteen31', 'www.thirteen31.com'), 
   s('woo', 'Haylou', 'haylou.lk'), s('woo', 'The Brand Hub', 'thebrandhub.lk'), 
   s('woo', 'Bargain Books', 'bargainbooks.lk'), s('woo', 'Try Clothing', 'tryclothing.lk'), s('woo', 'Rohto', 'rohto.lk'),
-  s('woo', 'Notely', 'notely.lk'), s('woo', 'MyItem', 'myitem.lk'), s('woo', 'Lino', 'lino.lk'),
-  s('woo', 'KidzCare', 'kidzcare.lk'), s('woo', 'Babycare', 'babycare.lk'), s('woo', 'Baby Planet', 'babyplanet.lk'),
+  s('woo', 'Notely', 'notely.lk'), s('woo', 'Lino', 'lino.lk'),
+  s('woo', 'KidzCare', 'kidzcare.lk'), s('woo', 'Baby Planet', 'babyplanet.lk'),
   s('woo', 'Little Styles', 'www.littlestyles.lk'), s('woo', 'Books4Life', 'books4life.lk'), s('woo', 'Books.lk', 'books.lk'),
-  s('woo', 'New Lanka Pharmacy', 'newlankapharmacy.lk'), s('woo', 'Union Chemists', 'unionchemistspharmacy.lk'), s('woo', 'SportsShop', 'www.sportsshop.lk'),
-  s('woo', 'HS Holdings', 'hsholdings.lk'), s('woo', 'Gadget Asia', 'gadgetasia.lk'),
-  s('woo', 'TechPal', 'techpal.lk'), s('woo', 'Chinahub', 'chinahub.lk'), s('woo', 'SpareHub', 'www.sparehub.lk'),
+  s('woo', 'New Lanka Pharmacy', 'newlankapharmacy.lk'), s('woo', 'SportsShop', 'www.sportsshop.lk'),
+  s('woo', 'Gadget Asia', 'gadgetasia.lk'),
+  s('woo', 'Chinahub', 'chinahub.lk'), s('woo', 'SpareHub', 'www.sparehub.lk'),
   s('woo', 'Wish', 'wish.lk'), s('woo', 'My Memory', 'mymemorylk.com'), s('woo', 'UnikWear', 'www.unikwear.lk'),
   s('woo', 'Gleam', 'gleamonline.lk'), s('woo', 'Akira', 'akira.lk'), 
-  s('woo', 'Peacock', 'peacock.lk'), s('woo', 'Signature', 'signature.lk'), s('woo', 'Lans', 'lans.lk'),
+  s('woo', 'Peacock', 'peacock.lk'), s('woo', 'Signature', 'signature.lk'), 
   s('woo', 'Uhome', 'uhome.lk'), s('woo', 'Shopzee', 'shopzee.lk'), s('woo', 'Smart Shoppers', 'smartshoppers.lk'),
   s('woo', 'Golden Aquaria', 'goldenaquaria.lk'), s('woo', 'Minipura Aqua', 'minipuraaqua.lk'), s('woo', 'Aquafin', 'aquafintraders.com'),
   s('woo', 'Ceylon Agri', 'www.ceylonagri.lk'), s('woo', 'Genuine Product 247', 'genuineproduct247.com'),
   s('menu', 'BetaBuy Store', 'betabuystore.lk'), s('menu', 'Cookie Monster', 'www.cookiemonster.lk'),
-  w('Tech Zone', 'techzone.lk'), w('ABtronics', 'abtronics.lk'), w('Smartwatches.lk', 'smartwatches.lk'),
+  s('woo', 'Shopping Kingdom', 'shoppingkingdom.lk'), s('woo', 'Shans Crafts', 'shanscraftsstore.com'), s('woo', 'Panther', 'panther.lk'),
+  s('woo', 'Redragon', 'www.redragon.lk'), s('woo', 'MyStuffs', 'mystuffs.lk'),
+  h('MSK Computers', 'www.mskcomputers.lk', q => `/products/search?q=${q}`, '<a href="https://www.mskcomputers.lk/', /<h3[^>]*>([\s\S]*?)<\/h3>/, /LKR\s*([\d,.]+)/, /^([\w-]+\/[\w-]+)"/),
+  h('Twee Line', 'tweeline.lk', q => `/shop?q=${q}`, '<h3 class="line-clamp-2', /<a[^>]*>([^<]+)</, />\s*Rs\.?\s*([\d,.]+)/, /href="([^"]+)"/, IMG, 1),
+  h('SafeTrade', 'safetrade.lk', q => `/search?keyword=${q}`, '<h3 class="fw-400', /<a[^>]*>([^<]+)</, /text-primary">\s*Rs\.?\s*([\d,.]+)/, /href="([^"]*\/product\/[^"]+)"/, IMG, 1),
+  w('ABtronics', 'abtronics.lk'), w('Smartwatches.lk', 'smartwatches.lk'),
   h('Tudo', 'tudo.lk', q => `/products?s=${q}`, 'class="mp-mobile-shop-image"', /<h3><a[^>]*>([^<]+)</, /<strong>LKR\s*([\d,.]+)/, /href="(\/product\/[^"]+)"/),
   h('OKNET', 'oknet.lk', q => `/search/?q=${q}`, 'class="card-copy"', /<h3>([^<]+)</, /class="cur lkr"><span>LKR\s*([\d,.]+)/, /href="(\/products\/[^"]+)"/, IMG, 1),
   h('Lanka Cosmetics', 'lankacosmetics.lk', q => `/shop?q=${q}`, '<a href="https://lankacosmetics.lk/', /^[^>]*line-clamp-1[^>]*>([^<]+)</, /LKR\s*([\d,.]+)/, /^(product\/[^"]+)"/, IMG, 2),
@@ -149,14 +157,27 @@ export function picture(src, host) {
 
 const seeUrl = (store, q) => `https://${store.host}${(store.see || SEE[store.type] || store.path)(encodeURIComponent(q))}`;
 
+// The cookie asks for rupee prices.
+const SHOPIFY = { 'user-agent': UA, accept: 'application/json', cookie: 'localization=LK; cart_currency=LKR' };
+export const startCatalog = () => keepFilled(STORES.filter(s => s.type === 'shopify').map(s => s.host), SHOPIFY);
+
+// Products filed under the searched name come before ones that only mention it.
+export function onShelf(rows, q) {
+  const hit = rows.filter(r => matches(r.title, q));
+  return [...hit.filter(r => matches(r.type, q)), ...hit.filter(r => !matches(r.type, q))].slice(0, 10)
+    .map(({ type, ...r }) => ({ ...r, title: plain(r.title), image: picture(small(r.image), 'cdn.shopify.com') }));
+}
+
 async function one(store, q, stop) {
   const base = { name: store.name, site: store.host.replace(/^www\./, ''), see: seeUrl(store, q) };
+  const shelf = store.type === 'shopify' && getShelf(store.host);
+  const kept = shelf ? onShelf(shelf.rows, q) : [];
+  if (shelf?.whole) return { ...base, ok: true, items: kept };
   try {
     stop.throwIfAborted();
     const signal = AbortSignal.any([stop, AbortSignal.timeout(TIMEOUT)]);
     const get = async path => {
-      const headers = { 'user-agent': UA, accept: 'application/json, text/html' };
-      if (store.type === 'shopify') headers.cookie = 'localization=LK; cart_currency=LKR'; // rupee prices
+      const headers = store.type === 'shopify' ? SHOPIFY : { 'user-agent': UA, accept: 'application/json, text/html' };
       const r = await fetch(`https://${store.host}${path}`, { headers, signal });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return r.text();
@@ -169,6 +190,7 @@ async function one(store, q, stop) {
     }
     return { ...base, ok: true, items: parse(store, body) };
   } catch (e) {
+    if (shelf) return { ...base, ok: true, items: kept };
     console.warn(`[store] ${base.site}: ${e.message}`);
     return { ...base, ok: false, items: [] };
   }
@@ -182,24 +204,27 @@ export function matches(title, phrase) {
   return words(phrase).every(w => t.includes(w) || (w.length > 3 && joined.includes(w)));
 }
 
-export async function searchStores(keywords, stores = STORES) {
+// `onShop(result, retry)` is told about each shop as it answers. `more` may bring other names for the item later.
+export async function searchStores(keywords, stores = STORES, onShop = () => {}, more = null) {
   const stop = AbortSignal.timeout(DEADLINE);
-  const first = await ask(stores, keywords, keywords[0], stop);
+  const first = await ask(stores, keywords, keywords[0], stop, onShop);
+  if (more) keywords = await more;
   const empty = r => r.ok && !r.items.length;
   if (!keywords[1] || first.filter(r => r.items.length).length >= 5) return first;
   // Few shops matched, so try the other common name in the shops that answered with nothing.
-  const again = await ask(stores.filter((_, i) => empty(first[i])), keywords, keywords[1], stop);
+  const again = await ask(stores.filter((_, i) => empty(first[i])), keywords, keywords[1], stop, r => r.items.length && onShop(r, true));
   return first.map(r => (empty(r) && again.find(a => a.site === r.site && a.items.length)) || r);
 }
 
-async function ask(stores, keywords, phrase, stop) {
+async function ask(stores, keywords, phrase, stop, onShop) {
   const out = [];
   let next = 0;
   const worker = async () => {
     while (next < stores.length) {
       const i = next++, store = stores[i], r = await one(store, phrase, stop);
       const items = r.items.filter(x => keywords.some(k => matches(x.title, k))).slice(0, PER_STORE);
-      out[i] = { ...r, items: items.map(x => ({ ...x, seller: r.name, site: r.site, home: `https://${store.host}`, unit: '', location: '', condition: /pre.?owned|\bused\b|refurb/i.test(x.title) ? 'used' : 'new' })) };
+      out[i] = { ...r, items: items.map(x => ({ ...x, seller: r.name, site: r.site, home: `https://${store.host}`, phone: PHONES[store.host] || '', unit: '', location: '', condition: /pre.?owned|\bused\b|refurb/i.test(x.title) ? 'used' : 'new' })) };
+      onShop(out[i]);
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, worker));
