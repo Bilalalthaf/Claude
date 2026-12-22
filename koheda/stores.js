@@ -5,7 +5,7 @@ import { PHONES } from './phones.js';
 const UA = 'KohedaBot/1.0 (+https://koheda.onrender.com)';
 const TIMEOUT = 9_000, PER_STORE = 6;
 // Shops asked at the same time, and when to stop waiting for the slow ones.
-const AT_ONCE = 48, DEADLINE = 24_000;
+const AT_ONCE = 40, DEADLINE = 24_000;
 
 const PATHS = {
   shopify: q => `/search/suggest.json?q=${q}&resources%5Btype%5D=product&resources%5Blimit%5D=10`,
@@ -79,12 +79,12 @@ export const STORES = [
   s('shopify', 'UOS', 'uos.lk'), s('shopify', 'eBuyOnline', 'ebuyonline.lk'), s('shopify', 'Lakdiva Tea', 'lakdivatea.com'),
   s('shopify', 'The Beans Coffee', 'www.thebeans.lk'), s('shopify', 'Temple Grounds Coffee', 'templegroundscoffee.lk'), s('shopify', 'uStore', 'ustore.lk'),
   s('shopify', 'Soul Coffee', 'www.soulcoffee.lk'),
-  s('woo', 'Sugar World', 'sugarworld.lk'), s('woo', 'Nature Fresh', 'naturefresh.lk'), s('woo', 'Nuts & Co', 'nutsandco.lk'),
+  s('woo', 'Sugar World', 'sugarworld.lk'), s('woo', 'Nature Fresh', 'naturefresh.lk'), 
   s('woo', 'Chocolate.lk', 'chocolate.lk'), s('woo', 'TNS-GO', 'tns-go.com'), s('woo', 'Bunny Cakes', 'bunnycakeslk.com'),
-  s('woo', 'Cake.lk', 'cake.lk'), s('woo', 'Love Ceylon', 'love-ceylon.com'), s('woo', 'Damn Fine Coffee', 'damnfine.co'),
+  s('woo', 'Cake.lk', 'cake.lk'), s('woo', 'Love Ceylon', 'love-ceylon.com'), 
   s('woo', 'BreadTalk', 'breadtalk.lk'), s('woo', 'NutHouse', 'nuthouse.lk'), s('woo', 'Convenience Store', 'conveniencestore.lk'),
-  s('woo', 'Korean Mini Mart', 'koreanminimart.lk'), s('woo', 'Milky Fresh Dairies', 'milkyfresh.lk'), s('woo', 'Maxies', 'www.maxies.lk'),
-  s('woo', 'The Cake Factory', 'www.cakefactory.lk'), s('woo', 'Treats N Stuff', 'treatsnstuff.com'), s('woo', 'Fuel Juices', 'fuel.lk'),
+  s('woo', 'Korean Mini Mart', 'koreanminimart.lk'), s('woo', 'Maxies', 'www.maxies.lk'),
+  s('woo', 'The Cake Factory', 'www.cakefactory.lk'), s('woo', 'Fuel Juices', 'fuel.lk'),
   s('woo', 'Ceylon Brands', 'www.ceylonbrands.lk'), s('woo', 'MyHerbals', 'myherbals.lk'),
   w('The Chocolate House', 'thechocolatehouse.lk'), w('MD Foods', 'mdfood.lk'),
   h('Nutty Frutyss', 'nuttyfrutyss.lk', SEE.woo, '<div class="nf-card-body"', /nf-card-title"[^>]*>([^<]+)/, /currencySymbol"[^>]*>[^<]*<\/span>(?:&nbsp;|\s)*([\d,.]+)/, /nf-card-title"[^>]*href="([^"]+)"/, IMG, 1),
@@ -102,7 +102,6 @@ export const STORES = [
   all('Coco Lanka', 'ceyloncocolanka.com', '/', '<article class="prod-card', /<h3>\s*<a[^>]*>([^<]+)/, /class="price">\s*Rs\.?\s*([\d,.]+)/, /href="([^"]*\/products\/[^"]+)"/),
   all('Ceylon Rich Products', 'www.ceylonrichproducts.com', '/products', /label-mono capitalize/, /<a[^>]*href="\/products\/[^"]+"[^>]*>([^<]+)/, />\s*([\d,.]+)(?:\s|<!-- -->)*LKR/, /href="(\/products\/[^"]+)"/, /\ssrc="([^"]+)"/, 1),
   all('Negombo Dry Fish', 'dryfish.shophere.lk', '/store/dryfish/', /<h3 class="heading-title product-name"/, /<a[^>]*>([^<]+)/, wooPrice, /href="([^"]*\/product\/[^"]+)"/, /data-src="([^"]+)"/, 1),
-  all('Kavum Kokis', 'kavumkokis.com', '/shop', /shop-product-card/, /product-title-limit[^>]*>([^<]+)/, /product-price[^>]*>\s*([\d,.]+)\s*LKR/, /href="([^"]*\/product\/[^"]+)"/),
   all('Nut Shut', 'www.nutshut.lk', [1, 2, 3, 4, 5, 8].map(n => `/products.php?category=${n}`), /class="item-box shop-item/, /item-title">([^<]+)/, /<span>\s*Rs\.?\s*([\d,.]+)/, /href="(product\.php\?id=\d+)"/),
   all('Lakwimana', 'lakwimana.com', '/cakes/lakwimana-cakes-c-43_183.html', /class="productHolder/, /pr_name">\s*<a[^>]*>([^<]+)/, c => /pr_price">([\s\S]*?)<\/p>/.exec(c)?.[1].replace(/<del[\s\S]*?<\/del>/g, '').match(/Rs:?\s*([\d,.]+)/)?.[1], /href="([^"]+-p-\d+\.html)/, /data-src="([^"]+)"/),
   w('ABtronics', 'abtronics.lk'), w('Smartwatches.lk', 'smartwatches.lk'),
