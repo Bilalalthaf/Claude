@@ -41,11 +41,12 @@ test('every site is different, and the page states the right number', async () =
 
 test('photo: shops and ads are combined, accessories dropped, every site reported', async () => {
   calls = []; shop = laptop(fan, { ...fan, title: 'Fan cover', url: '/products/cover' });
-  plan = b => ({ understand: () => answer(item), ads: () => answer({ offers: [ad, ad, { ...ad, title: 'Fan B', url: 'javascript:alert(1)' }] }, true),
+  plan = b => ({ understand: () => answer(item), ads: () => answer({ offers: [ad, ad, { ...ad, title: 'Fan B', url: 'javascript:alert(1)' }, { ...ad, title: 'Fan C', price: 9500, url: '/en/ad/fan-c?x=1', seller: 'not stated' }] }, true),
     refine: () => answer({ name: 'Fan', kind: 'product', about: 'x', drop: [2] }) })[step(b)]();
   const d = await (await post({ image: 'data:image/jpeg;base64,AAAA', area: 'Kandy' })).json();
   assert.equal(d.mode, 'live');
-  assert.deepEqual(d.offers.map(o => o.title), ['Box Fan', 'Fan 56', 'Fan B']); // cheapest first, "Fan cover" dropped
+  assert.deepEqual(d.offers.map(o => o.title), ['Box Fan', 'Fan 56', 'Fan B', 'Fan C']);
+  assert.equal(d.offers[3].url, 'https://ikman.lk/en/ad/fan-c'); assert.equal(d.offers[3].seller, ''); // cheapest first, "Fan cover" dropped
   assert.equal(d.offers[0].home, 'https://laptop.lk');
   assert.equal(d.offers[2].url, 'https://ikman.lk/en/ads/kandy?query=fan');
   assert.equal(d.offers[0].url, 'https://laptop.lk/products/box-fan'); assert.equal(d.offers[0].max, 6000);
