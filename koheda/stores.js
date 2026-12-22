@@ -27,11 +27,10 @@ export const STORES = [
   s('shopify', 'Kelly Felder', 'kellyfelder.com'), s('shopify', 'Mimosa', 'mimosaforever.com'),
   s('shopify', 'Hameedia', 'hameedia.com'), s('shopify', 'Carnage', 'incarnage.com'),
   s('shopify', 'Luv Essence', 'luvesence.com'), s('shopify', 'PetMart', 'petmart.lk'),
-  s('woo', 'Dialcom', 'dialcom.lk'), s('woo', 'Doctor Mobile', 'doctormobile.lk'),
-  s('woo', 'Present Solution', 'presentsolution.lk'), s('woo', 'Celltronics', 'celltronics.lk'),
-  s('woo', 'Genius Mobile', 'www.geniusmobile.lk'), s('woo', 'Onlinekade', 'onlinekade.lk'),
+  s('shopify', 'GFlock', 'gflock.lk'), s('shopify', 'Emerald', 'emerald.lk'),
+  s('woo', 'Dialcom', 'dialcom.lk'),
+  s('woo', 'Present Solution', 'presentsolution.lk'),
   s('woo', 'Homemart', 'homemart.lk'), s('woo', 'Idealz', 'idealz.lk'),
-  s('woo', 'Arpico Furniture', 'arpicofurniture.com'),
   h('Singer', 'www.singersl.com', q => `/filter?search=${q}`, 'class="card-title product__name', /<a[^>]*>([^<]+)</, /class="price"[^>]*>\s*Rs\.?\s*([\d,]+)/i, /href="([^"]*\/product\/[^"]+)"/),
   h('Singhagiri', 'singhagiri.lk', q => `/filter?search=${q}`, 'class="product_title"', /<a[^>]*>([^<]+)</, /class="price">\s*Rs\.?\s*([\d,]+)/i, /href="([^"]*\/product\/[^"]+)"/),
   h('Softlogic', 'mysoftlogic.lk', q => `/search?search-text=${q}`, '<a href="/', /class="product_name[^>]*>(?:\s*<[^>]+>)*\s*([^<]+)</, /data-price="([\d.]+)"/, /^([^"]+\/p\/\d+)"/),
@@ -131,6 +130,6 @@ function ask(stores, keywords, phrase) {
   return Promise.all(stores.map(async store => {
     const r = await one(store, phrase);
     const items = r.items.filter(i => keywords.some(k => matches(i.title, k))).slice(0, PER_STORE);
-    return { ...r, items: items.map(i => ({ ...i, seller: r.name, site: r.site, unit: '', location: '', condition: /pre.?owned|\bused\b|refurb/i.test(i.title) ? 'used' : 'new' })) };
+    return { ...r, items: items.map(i => ({ ...i, seller: r.name, site: r.site, home: `https://${store.host}`, unit: '', location: '', condition: /pre.?owned|\bused\b|refurb/i.test(i.title) ? 'used' : 'new' })) };
   }));
 }

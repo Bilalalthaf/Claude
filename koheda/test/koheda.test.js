@@ -33,7 +33,11 @@ after(() => { globalThis.fetch = real; fake.close(); server.close(); });
 const laptop = (...p) => u => u.host === 'laptop.lk' ? new Response(shopify(...p)) : null;
 const fan = { title: 'Box Fan', price: '5000.00', price_min: '5000.00', price_max: '6000.00', url: '/products/box-fan?_pos=1' };
 
-test('30 different sites are searched', () => assert.equal(new Set([...STORES.map(s => s.host), 'ikman.lk']).size, 30));
+test('every site is different, and the page states the right number', async () => {
+  const n = STORES.length + 1;
+  assert.equal(new Set([...STORES.map(s => s.host), 'ikman.lk']).size, n);
+  assert.match(await (await real(base + '/')).text(), new RegExp(`searches ${n} Sri Lankan sites`));
+});
 
 test('photo: shops and ads are combined, accessories dropped, every site reported', async () => {
   calls = []; shop = laptop(fan, { ...fan, title: 'Fan cover', url: '/products/cover' });
@@ -41,10 +45,11 @@ test('photo: shops and ads are combined, accessories dropped, every site reporte
     refine: () => answer({ name: 'Fan', kind: 'product', about: 'x', drop: [2] }) })[step(b)]();
   const d = await (await post({ image: 'data:image/jpeg;base64,AAAA', area: 'Kandy' })).json();
   assert.equal(d.mode, 'live');
-  assert.deepEqual(d.offers.map(o => o.title), ['Box Fan', 'Fan 56', 'Fan B']); // shops and ads take turns, "Fan cover" dropped
+  assert.deepEqual(d.offers.map(o => o.title), ['Box Fan', 'Fan 56', 'Fan B']); // cheapest first, "Fan cover" dropped
+  assert.equal(d.offers[0].home, 'https://laptop.lk');
   assert.equal(d.offers[2].url, 'https://ikman.lk/en/ads/kandy?query=fan');
   assert.equal(d.offers[0].url, 'https://laptop.lk/products/box-fan'); assert.equal(d.offers[0].max, 6000);
-  assert.equal(d.sites.length, 30); assert.equal(d.sites.find(s => s.site === 'laptop.lk').found, 1);
+  assert.equal(d.sites.length, STORES.length + 1); assert.equal(d.sites.find(s => s.site === 'laptop.lk').found, 1);
   assert.equal(d.sites.find(s => s.site === 'dialcom.lk').ok, false);
 });
 test('Gemini over its limit: typed search still returns shop results', async () => {
@@ -57,7 +62,7 @@ test('nothing found: labelled estimate, no offers', async () => {
   plan = (b, u) => u.includes('/one:') ? [404, { error: { message: 'gone' } }] : ({ understand: () => answer(item), ads: () => answer({ offers: [] }, true),
     estimate: () => answer({ name: 'Kettle', kind: 'product', priceMin: 3000, priceMax: 9000, places: [{ area: 'Pettah', why: 'x' }] }) })[step(b)]();
   const d = await (await post({ q: 'kettle' })).json();
-  assert.equal(d.mode, 'estimate'); assert.deepEqual(d.offers, []); assert.equal(d.range.max, 9000); assert.equal(d.sites.length, 30);
+  assert.equal(d.mode, 'estimate'); assert.deepEqual(d.offers, []); assert.equal(d.range.max, 9000); assert.equal(d.sites.length, STORES.length + 1);
 });
 test('bad input is refused, then the rate limit applies', async () => {
   assert.equal((await post({ q: '' })).status, 400);

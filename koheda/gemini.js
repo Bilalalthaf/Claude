@@ -114,7 +114,7 @@ export function cleanAds(raw, pages) {
     const slug = /^https:\/\/ikman\.lk\/en\/(?:ad\/([\w-]+)|ads\/([\w-]+-for-(?:sale|rent)[\w-]*))$/.exec(o.url || '');
     const ad = slug ? `https://ikman.lk/en/ad/${slug[1] || slug[2]}` : pages[0];
     return [{ title, min: p, max: p, seller: str(o.seller, 80), unit: unitOf(o.unit), location,
-      condition: str(o.condition, 20), site: 'ikman.lk', url: ad }];
+      condition: str(o.condition, 20), site: 'ikman.lk', home: 'https://ikman.lk', url: ad }];
   });
 }
 
@@ -170,7 +170,7 @@ Return drop: the numbers of results that are clearly not that item (for example 
 // Take one offer from each site in turn, so no single shop fills the top of the list.
 export const mix = lists => Array.from({ length: Math.max(0, ...lists.map(l => l.length)) }, (_, i) => lists.flatMap(l => l[i] ? [l[i]] : [])).flat();
 
-const soft = (promise, ms, fallback) => Promise.race([
+export const soft = (promise, ms, fallback) => Promise.race([
   promise.catch(e => { console.warn('[koheda]', e.message); return fallback; }),
   new Promise(r => setTimeout(r, ms, fallback).unref()),
 ]);
@@ -189,6 +189,7 @@ export async function find(item, area) {
   if (!all.length) return { ...(await estimate(item.query, area)), sites: count(sites, []) };
   const r = await soft(refine(item.query, all), 12_000, { name: item.query, kind: 'product', about: '', offers: all });
   if (!r.offers.length) return { ...(await estimate(item.query, area)), sites: count(sites, []) };
+  r.offers.sort((a, b) => a.min - b.min || a.max - b.max); // always cheapest first
   return { mode: 'live', ...r, sites: count(sites, r.offers) };
 }
 

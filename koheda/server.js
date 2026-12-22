@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { ALL, find, understand } from './gemini.js';
+import { ALL, find, soft, understand } from './gemini.js';
 
 try { process.loadEnvFile(fileURLToPath(new URL('.env', import.meta.url))); } catch { /* no .env file */ }
 
@@ -48,7 +48,10 @@ async function search(req, res) {
   const key = image ? '' : `${q.toLowerCase()}|${area}`, old = cache.get(key);
   if (old && Date.now() - old.at < CACHE_MS) return send(res, 200, old.data);
   let item;
-  try { item = await understand(q, image); } catch (e) {
+  try {
+    // Do not keep a typed search waiting on a slow Gemini.
+    item = image ? await understand(q, image) : await soft(understand(q), 8_000, { query: q, keywords: [q] });
+  } catch (e) {
     // Shops can still be searched by the typed words when Gemini is busy or over its limit.
     if (image) throw e;
     console.warn('[koheda] using the typed words as they are:', e.message);
