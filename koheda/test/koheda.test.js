@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { fill, getShelf } from '../catalog.js';
 import { PHONES } from '../phones.js';
-import { live, matches, onShelf, parse, picture, plain, searchStores, STORES } from '../stores.js';
+import { fits, live, matches, onShelf, parse, picture, plain, searchStores, STORES } from '../stores.js';
 
 let fake, server, base, plan, calls, shop;
 const listen = s => new Promise(r => s.listen(0, '127.0.0.1', () => r(`http://127.0.0.1:${s.address().port}`)));
@@ -134,4 +134,16 @@ test('live Shopify searches stop at the limit for one minute', async () => {
   const shops = Array.from({ length: 40 }, (_, i) => ({ type: 'shopify', name: `S${i}`, host: `s${i}.test` }));
   const r = await searchStores(['fan'], shops); globalThis.fetch = before;
   assert.equal(n, 24); assert.equal(r.filter(x => x.ok).length, 24); assert.equal(r.length, 40);
+});
+
+test('a named model must be in the title', () => {
+  for (const ok of ['iPhone 16 Tempered Glass', 'Privacy glass for iPhone15/16', 'iPhone16 Screen Protector 9H', 'iPhone 16 Pro / 16 glass']) assert.ok(fits(ok, 'iPhone 16'), ok);
+  for (const no of ['Motorola Moto G85 Tempered Glass', 'iPhone 15 glass 16GB', 'iPhone 16 Pro Max glass', 'iPhone 16e glass', 'Samsung A16 glass']) assert.ok(!fits(no, 'iPhone 16'), no);
+  assert.ok(fits('Samsung S24 Ultra case', 'S24 Ultra')); assert.ok(!fits('Samsung S24 case', 'S24 Ultra')); assert.ok(!fits('iPhone 16 Pro Max', 'iPhone 16 Pro')); assert.ok(fits('Any fan', '')); assert.ok(fits('Galaxy S24 Ultra cover', 'Samsung S24 Ultra')); assert.ok(!fits('Galaxy S23 Ultra cover', 'Samsung S24 Ultra')); assert.ok(!fits('LG fridge', 'Samsung'));
+});
+test('other models never come back through the broader name', async () => {
+  const p = title => ({ ...fan, title, url: '/products/' + title.replace(/ /g, '-') });
+  const before = globalThis.fetch; globalThis.fetch = async () => new Response(shopify(p('Moto G85 Screen Protector'), p('iPhone 16 Screen Protector')));
+  const r = await searchStores(['iphone 16 screenguard'], [{ type: 'shopify', name: 'S', host: 's.test' }], () => {}, Promise.resolve(['iphone 16 screenguard', 'screen protector']), Promise.resolve('iPhone 16'));
+  globalThis.fetch = before; assert.deepEqual(r[0].items.map(i => i.title), ['iPhone 16 Screen Protector']);
 });

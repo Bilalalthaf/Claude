@@ -213,25 +213,44 @@ export function matches(title, phrase) {
   return words(phrase).every(w => t.includes(w) || (w.length > 3 && joined.includes(w)));
 }
 
+// Does a title really name this brand and model? "iPhone 16" accepts "iPhone15/16" but not "iPhone 16 Pro", "Moto G85" or "16GB".
+const VARIANT = new Set(['pro', 'max', 'plus', 'ultra', 'mini', 'lite', 'fe', 'air', 'e', '+']);
+const pieces = t => t.toLowerCase().replace(/(\d+(?:\.\d+)?)\s*(gb|tb|mm|cm|mah|w|kg|ml|l|inch|pcs|pc|h|d|mp|hz)\b/g, ' ')
+  .match(/\d+(?:\.\d+)?|\p{L}[\p{L}\p{M}]*|[+/,&|]/gu) || [];
+const variants = (list, i) => { const v = []; while (VARIANT.has(list[++i])) v.push(list[i] === '+' ? 'plus' : list[i]); return v.sort().join(); };
+export function fits(title, model) {
+  if (!model) return true;
+  const t = pieces(title), m = pieces(model).filter(x => !/^[/,&|]$/.test(x)), numbered = m.some(x => /^\d/.test(x));
+  return m.every((x, i) => (/^\d/.test(x) ? t.some((y, j) => y === x && variants(t, j) === variants(m, i))
+    // With a model number, only the word before it counts: "Samsung Galaxy S24" also accepts "S24 case".
+    : VARIANT.has(x) || (numbered && !/^\d/.test(m[i + 1] || '')) || t.includes(x)));
+}
+
 // `onShop(result, retry)` is told about each shop as it answers. `more` may bring other names for the item later.
-export async function searchStores(keywords, stores = STORES, onShop = () => {}, more = null) {
+export async function searchStores(keywords, stores = STORES, onShop = () => {}, more = null, model = null) {
   const stop = AbortSignal.timeout(DEADLINE);
   const first = await ask(stores, keywords, keywords[0], stop, onShop);
   if (more) keywords = await more;
-  const empty = r => r.ok && !r.items.length;
-  if (!keywords[1] || first.filter(r => r.items.length).length >= 5) return first;
-  // Few shops matched, so try the other common name in the shops that answered with nothing.
-  const again = await ask(stores.filter((_, i) => empty(first[i])), keywords, keywords[1], stop, r => r.items.length && onShop(r, true));
-  return first.map(r => (empty(r) && again.find(a => a.site === r.site && a.items.length)) || r);
+  const need = await model;
+  const exact = r => ({ ...r, items: r.items.filter(x => fits(x.title, need)) });
+  let all = first.map(exact);
+  // Few shops matched, so try the item's other common names in the shops that answered with nothing.
+  for (const name of keywords.slice(1)) {
+    if (all.filter(r => r.items.length).length >= 5) break;
+    const again = await ask(stores.filter((_, i) => all[i].ok && !all[i].items.length), keywords, name, stop,
+      r => { const e = exact(r); if (e.items.length) onShop(e, true); }, need);
+    all = all.map(r => again.map(exact).find(a => a.site === r.site && a.items.length) || r);
+  }
+  return all;
 }
 
-async function ask(stores, keywords, phrase, stop, onShop) {
+async function ask(stores, keywords, phrase, stop, onShop, need = '') {
   const out = [];
   let next = 0;
   const worker = async () => {
     while (next < stores.length) {
       const i = next++, store = stores[i], r = await one(store, phrase, stop);
-      const items = r.items.filter(x => keywords.some(k => matches(x.title, k))).slice(0, PER_STORE);
+      const items = r.items.filter(x => fits(x.title, need) && keywords.some(k => matches(x.title, k))).slice(0, PER_STORE);
       out[i] = { ...r, items: items.map(x => ({ ...x, seller: r.name, site: r.site, home: `https://${store.host}`, phone: PHONES[store.host] || '', unit: '', location: '', condition: /pre.?owned|\bused\b|refurb/i.test(x.title) ? 'used' : 'new' })) };
       onShop(out[i]);
     }
