@@ -17,31 +17,36 @@ export function rowsOf(products, host) {
 export const setShelf = (host, rows, whole) => shelves.set(host, { rows, whole });
 export const getShelf = host => shelves.get(host);
 
-async function load(host, headers, gap) {
-  const rows = [];
-  for (let page = 1; ; page++) {
+async function page(host, n, headers, gap) {
+  for (let tries = 0; ; tries++) {
     await wait(gap);
-    const r = await fetch(`https://${host}/products.json?limit=${PAGE}&page=${page}`, { headers, signal: AbortSignal.timeout(20_000) });
-    if (r.status === 429) throw Object.assign(new Error('asked to slow down'), { wait: Math.min(300, Number(r.headers.get('retry-after')) || 60) * 1000 });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const list = (await r.json()).products || [];
-    rows.push(...rowsOf(list, host));
-    if (list.length < PAGE) return setShelf(host, rows, true);
-    // A shop with this many products is searched live too, so only its newest ones are kept.
-    if (page === FULL) return setShelf(host, rows.slice(0, PART * PAGE), false);
+    const r = await fetch(`https://${host}/products.json?limit=${PAGE}&page=${n}`, { headers, signal: AbortSignal.timeout(20_000) });
+    if (r.ok) return (await r.json()).products || [];
+    if (r.status !== 429 || tries === 2) throw new Error(`HTTP ${r.status}`);
+    console.warn(`[catalog] ${host}: asked to slow down`);
+    await wait(Math.min(300, Number(r.headers.get('retry-after')) || 60) * 1000);
   }
 }
 
+// The newest products of every shop come first, so searches are useful within about a minute. Then the rest.
 export async function fill(hosts, headers, gap = GAP) {
-  for (const host of hosts) {
-    for (let tries = 0; tries < 3; tries++) {
-      try { await load(host, headers, gap); break; } catch (e) {
-        console.warn(`[catalog] ${host}: ${e.message}`);
-        if (!e.wait) break;
-        await wait(e.wait);
-      }
+  const more = new Map();
+  const tried = async (host, job) => { try { await job(); } catch (e) { console.warn(`[catalog] ${host}: ${e.message}`); } };
+  for (const host of hosts) await tried(host, async () => {
+    const list = await page(host, 1, headers, gap), rows = rowsOf(list, host), whole = list.length < PAGE;
+    if (whole || !getShelf(host)) setShelf(host, rows, whole);
+    if (!whole) more.set(host, rows);
+  });
+  console.log(`[catalog] first pages ready: ${shelves.size} shops`);
+  for (const [host, rows] of more) await tried(host, async () => {
+    for (let n = 2; n <= FULL; n++) {
+      const list = await page(host, n, headers, gap);
+      rows.push(...rowsOf(list, host));
+      if (list.length < PAGE) return setShelf(host, rows, true);
     }
-  }
+    // A shop with this many products is searched live too, so only its newest ones are kept.
+    setShelf(host, rows.slice(0, PART * PAGE), false);
+  });
   console.log(`[catalog] ${shelves.size} shops, ${[...shelves.values()].reduce((n, s) => n + s.rows.length, 0)} products`);
 }
 

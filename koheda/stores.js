@@ -157,6 +157,15 @@ export function picture(src, host) {
 
 const seeUrl = (store, q) => `https://${store.host}${(store.see || SEE[store.type] || store.path)(encodeURIComponent(q))}`;
 
+// Live Shopify searches are counted, so a busy minute does not get every Shopify shop refused.
+// Shops with no kept list may use a few more, because they have nothing else to show.
+export const live = { asked: [] };
+function mayAsk(limit) {
+  const now = Date.now();
+  live.asked = live.asked.filter(t => now - t < 60_000);
+  return live.asked.length < limit && !!live.asked.push(now);
+}
+
 // The cookie asks for rupee prices.
 const SHOPIFY = { 'user-agent': UA, accept: 'application/json', cookie: 'localization=LK; cart_currency=LKR' };
 export const startCatalog = () => keepFilled(STORES.filter(s => s.type === 'shopify').map(s => s.host), SHOPIFY);
@@ -172,7 +181,7 @@ async function one(store, q, stop) {
   const base = { name: store.name, site: store.host.replace(/^www\./, ''), see: seeUrl(store, q) };
   const shelf = store.type === 'shopify' && getShelf(store.host);
   const kept = shelf ? onShelf(shelf.rows, q) : [];
-  if (shelf?.whole) return { ...base, ok: true, items: kept };
+  if (shelf?.whole || (store.type === 'shopify' && !mayAsk(shelf ? 16 : 24))) return { ...base, ok: !!shelf, items: kept };
   try {
     stop.throwIfAborted();
     const signal = AbortSignal.any([stop, AbortSignal.timeout(TIMEOUT)]);

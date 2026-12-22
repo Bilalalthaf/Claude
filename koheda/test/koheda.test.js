@@ -1,9 +1,9 @@
-import test, { before, after } from 'node:test';
+import test, { before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { fill, getShelf } from '../catalog.js';
 import { PHONES } from '../phones.js';
-import { matches, onShelf, parse, picture, plain, STORES } from '../stores.js';
+import { live, matches, onShelf, parse, picture, plain, searchStores, STORES } from '../stores.js';
 
 let fake, server, base, plan, calls, shop;
 const listen = s => new Promise(r => s.listen(0, '127.0.0.1', () => r(`http://127.0.0.1:${s.address().port}`)));
@@ -30,6 +30,7 @@ before(async () => {
     Promise.resolve(shop(new URL(u)) ?? new Response('', { status: 503 }));
   ({ server } = await import('../server.js')); base = await listen(server);
 });
+beforeEach(() => { live.asked = []; });
 after(() => { globalThis.fetch = real; fake.close(); server.close(); });
 
 const adPage = u => u.host === 'ikman.lk' ? new Response('<meta property="og:image" content="https://i.ikman-st.com/a.jpg"/>') : null;
@@ -125,4 +126,12 @@ test('kept Shopify lists: paging, sold-out items, slowing down when asked', asyn
   assert.equal(shelf.whole, true);
   assert.deepEqual(onShelf(shelf.rows, 'fan').map(r => r.title), ['Table Fan', 'Fan Cover', 'Wall Fan']);
   assert.deepEqual(onShelf(shelf.rows, 'table fan'), [{ title: 'Table Fan', min: 900, max: 1200, url: 'https://shelf.test/products/table-fan', image: 'https://cdn.shopify.com/x.jpg?v=1&width=240' }]);
+});
+
+test('live Shopify searches stop at the limit for one minute', async () => {
+  let n = 0; const before = globalThis.fetch;
+  globalThis.fetch = async () => { n++; return new Response(shopify(fan)); };
+  const shops = Array.from({ length: 40 }, (_, i) => ({ type: 'shopify', name: `S${i}`, host: `s${i}.test` }));
+  const r = await searchStores(['fan'], shops); globalThis.fetch = before;
+  assert.equal(n, 24); assert.equal(r.filter(x => x.ok).length, 24); assert.equal(r.length, 40);
 });
